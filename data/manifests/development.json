@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "developmentFixture": true,
+  "looks": [
+    {
+      "key": "fixture:look-ivory",
+      "designer": {
+        "key": "fixture:studio",
+        "name": "AFTERIMAGE Development Studio",
+        "country": null,
+        "yearFounded": null
+      },
+      "collection": {
+        "key": "fixture:spring-summer",
+        "title": "Development Fixture · Spring / Summer",
+        "season": "spring-summer",
+        "year": 2024,
+        "type": "development-fixture",
+        "sourceUrl": "urn:afterimage:fixture:spring-summer"
+      },
+      "lookNumber": 1,
+      "title": "Development Fixture · Ivory Study",
+      "description": "Original synthetic garment illustration for development. The season and year are test values.",
+      "image": {
+        "file": "images/ivory.png",
+        "sourceUrl": "urn:afterimage:fixture:ivory",
+        "credit": "AFTERIMAGE project fixture illustration",
+        "license": "Project-created development fixture; use for AFTERIMAGE development and testing",
+        "altText": "Flat ivory a-line garment silhouette on a neutral background",
+        "rightsStatus": "development-fixture"
+      },
+      "attributes": [
+        {
+          "category": "color",
+          "slug": "ivory",
+          "label": "Ivory"
+        },
+        {
+          "category": "silhouette",
+          "slug": "a-line",
+          "label": "A-line"
+        }
+      ]
+    },
+    {
+      "key": "fixture:look-oxblood",
+      "designer": {
+        "key": "fixture:studio",
+        "name": "AFTERIMAGE Development Studio",
+        "country": null,
+        "yearFounded": null
+      },
+      "collection": {
+        "key": "fixture:spring-summer",
+        "title": "Development Fixture · Spring / Summer",
+        "season": "spring-summer",
+        "year": 2024,
+        "type": "development-fixture",
+        "sourceUrl": "urn:afterimage:fixture:spring-summer"
+      },
+      "lookNumber": 2,
+      "title": "Development Fixture · Oxblood Study",
+      "description": "Original synthetic garment illustration for development. The season and year are test values.",
+      "image": {
+        "file": "images/oxblood.png",
+        "sourceUrl": "urn:afterimage:fixture:oxblood",
+        "credit": "AFTERIMAGE project fixture illustration",
+        "license": "Project-created development fixture; use for AFTERIMAGE development and testing",
+        "altText": "Flat oxblood column garment silhouette on a neutral background",
+        "rightsStatus": "development-fixture"
+      },
+      "attributes": [
+        {
+          "category": "color",
+          "slug": "oxblood",
+          "label": "Oxblood"
+        },
+        {
+          "category": "silhouette",
+          "slug": "column",
+          "label": "Column"
+        }
+      ]
+    },
+    {
+      "key": "fixture:look-ink",
+      "designer": {
+        "key": "fixture:studio",
+        "name": "AFTERIMAGE Development Studio",
+        "country": null,
+        "yearFounded": null
+      },
+      "collection": {
+        "key": "fixture:fall-winter",
+        "title": "Development Fixture · Fall / Winter",
+        "season": "fall-winter",
+        "year": 2025,
+        "type": "development-fixture",
+        "sourceUrl": "urn:afterimage:fixture:fall-winter"
+      },
+      "lookNumber": 1,
+      "title": "Development Fixture · Ink Study",
+      "description": "Original synthetic garment illustration for development. The season and year are test values.",
+      "image": {
+        "file": "images/ink.png",
+        "sourceUrl": "urn:afterimage:fixture:ink",
+        "credit": "AFTERIMAGE project fixture illustration",
+        "license": "Project-created development fixture; use for AFTERIMAGE development and testing",
+        "altText": "Flat ink a-line garment silhouette on a neutral background",
+        "rightsStatus": "development-fixture"
+      },
+      "attributes": [
+        {
+          "category": "color",
+          "slug": "ink",
+          "label": "Ink"
+        },
+        {
+          "category": "silhouette",
+          "slug": "a-line",
+          "label": "A-line"
+        }
+      ]
+    }
+  ]
+}

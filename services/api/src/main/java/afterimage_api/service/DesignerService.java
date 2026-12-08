@@ -1,25 +1,27 @@
 package afterimage_api.service;
 
 import afterimage_api.model.Designer;
-import org.springframework.stereotype.Service;
-
-import java.util.List;
 import afterimage_api.repository.DesignerRepository;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
 
 @Service
 public class DesignerService {
-
     private final DesignerRepository designerRepository;
+    private final boolean fixtures;
 
-    public DesignerService(DesignerRepository designerRepository) {
+    public DesignerService(DesignerRepository designerRepository,
+                           @Value("${afterimage.archive.show-fixtures:false}") boolean fixtures) {
         this.designerRepository = designerRepository;
-    } 
+        this.fixtures = fixtures;
+    }
 
     public List<Designer> getAllDesigners() {
-        return designerRepository.findAll();
+        return fixtures ? designerRepository.findAll() : designerRepository.findPublicDesigners();
     }
 
     public Designer getDesignerById(Long id) {
-        return designerRepository.findById(id).orElse(null);
+        return (fixtures ? designerRepository.findById(id) : designerRepository.findPublicDesignerById(id)).orElse(null);
     }
 }
