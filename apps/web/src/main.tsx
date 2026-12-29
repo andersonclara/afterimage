@@ -9,6 +9,7 @@ import { AboutPage, HomePage } from './home';
 import { ResearchPage } from './research';
 import { MissingPage, Shell } from './ui';
 import './styles.css';
+import './foundation.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

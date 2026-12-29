@@ -25,7 +25,7 @@ export function Shell() {
         <nav aria-label="Main navigation">
           <NavLink to="/dna">Fashion DNA</NavLink>
           <Link to="/archive" aria-current={archiveActive ? 'page' : undefined}>Runway Archive</Link>
-          <NavLink to="/trends">Trends</NavLink>
+          <NavLink to="/trends">Terminal</NavLink>
           <NavLink to="/garments">History</NavLink>
         </nav>
       </div>
@@ -78,6 +78,7 @@ export function LookGrid({ looks }: { looks: Look[] }) {
         <div className="look-card-body">
           <p className="eyebrow">{seasonLine(look.collection)}</p>
           <h3>{look.title.replace(/^Development Fixture · /, '')}</h3>
+          {look.image.license.startsWith("CC BY") && <small>{look.image.credit} / {look.image.license}</small>}
           <p className="look-card-designer">{look.collection.designerName}</p>
           {look.collection.developmentFixture && <FixtureLabel />}
         </div>

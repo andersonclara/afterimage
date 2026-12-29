@@ -122,7 +122,7 @@ export function LookPage() {
           <div><dt>Designer</dt><dd><Link className="text-link" to={'/designers/' + data.collection.designerId}>{data.collection.designerName}</Link></dd></div>
           <div><dt>Collection</dt><dd><Link className="text-link" to={'/collections/' + data.collection.id}>{data.collection.title}</Link></dd></div>
           <div><dt>Look number</dt><dd>{data.lookNumber ?? 'Unknown'}</dd></div>
-          <div><dt>License</dt><dd>{data.image.license}</dd></div>
+          <div><dt>License</dt><dd>{data.image.license.startsWith("CC BY") ? <a href={data.image.license.split(" ").at(-1)}>{data.image.license}</a> : data.image.license}</dd></div>
           <div><dt>Source</dt><dd><Source url={data.image.sourceUrl} /></dd></div>
         </dl>
         <section className="attributes" aria-labelledby="attributes">

@@ -1,0 +1,53 @@
+:root {
+  --color-primary: #35665E;
+  --color-primary-dark: #193D38;
+  --color-secondary: #779B90;
+  --color-highlight: #A5C9B8;
+  --color-tint: #D0DFD8;
+  --color-background: #F4F2ED;
+  --color-surface: #FFFFFF;
+  --color-ink: #151918;
+  --color-muted: #66736E;
+  --color-border: #CDD5CF;
+  --display: "Arial Narrow", "Helvetica Neue Condensed", Impact, sans-serif;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --gutter: clamp(16px, 3vw, 48px);
+  --reveal: 320ms cubic-bezier(.22,.65,.25,1);
+}
+.masthead .wordmark { color:var(--color-primary-dark); }
+.masthead nav a[aria-current] { color:var(--color-primary); }
+.instrument {
+  display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between;
+  gap:12px; padding-bottom:18px; border-bottom:1px solid var(--color-secondary);
+  font: .75rem/1.5 var(--mono); letter-spacing:.085em; text-transform:uppercase;
+}
+.instrument strong {
+  font: 700 clamp(1.35rem,3.4vw,3.7rem)/1 var(--display);
+  letter-spacing:-.045em; overflow-wrap:anywhere; min-width:0;
+}
+.analysis {
+  background:var(--color-primary-dark); color:var(--color-background);
+  padding:var(--gutter); margin:2rem 0;
+  font-variant-numeric:tabular-nums;
+}
+.analysis .edition-filters { margin:24px 0; }
+.analysis .edition-filters select { background:transparent; color:inherit; }
+.analysis option { background:var(--color-primary-dark); color:white; }
+.analysis input[type=checkbox] { accent-color:var(--color-highlight); }
+.analysis .note { color:var(--color-tint); font-size:.94rem; }
+.analysis .chart-row { border-color:var(--color-secondary); font: .83rem/1.5 var(--mono); padding-inline:6px; overflow-wrap:anywhere; }
+.analysis .chart-row strong { font:600 1.1rem/1.25 var(--body); }
+.analysis .chart-row:hover,.analysis .chart-row[aria-pressed=true],.analysis .line-link:hover {
+  color:var(--color-primary-dark); background:var(--color-tint);
+}
+.analysis .chart-row[aria-pressed=true] strong::before { content:"↳ "; }
+.analysis .track { background:transparent; border-block:1px solid var(--color-secondary); }
+.analysis .track i { background:var(--color-highlight); transition:width var(--reveal); }
+.analysis .chart-row:is(:hover,[aria-pressed=true]) i { background:var(--color-primary); }
+.track[data-missing=true] { border-top:0; border-bottom:1px dashed var(--color-secondary); height:1px; }
+:is(.analysis,.cover) :focus-visible { outline:3px solid var(--color-highlight); outline-offset:3px; }
+.plate-image { animation:plate-in var(--reveal); }
+@keyframes plate-in { from { opacity:.35; transform:translateY(4px); } }
+@media(prefers-reduced-motion:reduce) {
+  .plate-image,.analysis .track i { animation:none; transition:none; }
+}

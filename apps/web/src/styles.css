@@ -1,11 +1,11 @@
 :root {
   color-scheme: light;
-  --canvas: #fff;
-  --paper: #fff;
-  --ink: #090909;
-  --muted: #525252;
-  --border: #d6d6d6;
-  --image-ground: #e8e8e8;
+  --canvas: var(--color-background);
+  --paper: var(--color-surface);
+  --ink: var(--color-ink);
+  --muted: var(--color-primary);
+  --border: var(--color-border);
+  --image-ground: var(--color-tint);
   --body: "Inter", "Helvetica Neue", Arial, sans-serif;
   font: 16px/1.55 var(--body);
   color: var(--ink);

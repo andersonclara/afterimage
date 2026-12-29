@@ -28,8 +28,9 @@ function GarmentGrid({ items }: { items: Garment[] }) {
 
 export function GarmentArchive() {
   const [params, setParams] = useSearchParams();
+  const page = Number(params.get('page') ?? 0);
   const q = params.get('q') ?? '';
-  const { result } = useApi<Garment[]>('/api/garments?q=' + encodeURIComponent(q));
+  const { result } = useApi<Garment[]>('/api/garments?q=' + encodeURIComponent(q)+'&page='+page);
   return <article className="frame page-section">
     <header className="page-heading">
       <Link className="text-link" to="/archive">← Runway archive</Link>
@@ -49,6 +50,8 @@ export function GarmentArchive() {
     {result.status === 'ready' && <>
       <h2 className="results-heading" aria-live="polite">{result.data.length} museum {result.data.length === 1 ? 'object' : 'objects'}</h2>
       <GarmentGrid items={result.data} />
+      {page>0 && <button onClick={()=>setParams({q,page:String(page-1)})}>Previous</button>}
+      {result.data.length===24 && <button onClick={()=>setParams({q,page:String(page+1)})}>Next</button>}
     </>}
   </article>;
 }

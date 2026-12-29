@@ -1,0 +1,9 @@
+{
+  "version": "1.0",
+  "dimensions": {
+    "silhouette": ["fitted", "flared", "oversized", "straight cut"],
+    "color": ["blue", "yellow", "red", "pink", "black", "white", "green"],
+    "texture": ["smooth", "ruffled", "ribbed", "quilted"],
+    "construction": ["layered", "pleated", "draped", "tailored"]
+  }
+}

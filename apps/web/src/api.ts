@@ -56,7 +56,7 @@ async function get<T>(url: string, signal: AbortSignal): Promise<T> {
   return response.json();
 }
 
-export function useApi<T>(url: string) {
+export function useApi<T>(url: string, enabled = true) {
   const [snapshot, setSnapshot] = useState<{ url: string; result: LoadState<T> }>();
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => {
@@ -65,6 +65,7 @@ export function useApi<T>(url: string) {
   }, []);
 
   useEffect(() => {
+    if (!enabled) return;
     const controller = new AbortController();
     get<T>(url, controller.signal).then(
       data => { if (!controller.signal.aborted) setSnapshot({ url, result: { status: 'ready', data } }); },
@@ -76,7 +77,7 @@ export function useApi<T>(url: string) {
       },
     );
     return () => controller.abort();
-  }, [url, attempt]);
+  }, [url, attempt, enabled]);
 
   return { result: snapshot?.url === url ? snapshot.result : loading, retry };
 }
