@@ -1,0 +1,13 @@
+# Rotate the exposed role immediately
+
+The old value remains in Git history. Treat every reuse as compromised. Restrict database network access now and stop API and importer processes. Review connection logs, roles, grants, extensions and unexpected changes. The original Docker bootstrap role normally has superuser privileges. Investigate suspicious access before trusting the installation.
+
+1. From the original Compose directory, confirm the running container and record its volume name with `docker inspect afterimage-db --format '{{range .Mounts}}{{.Name}} {{.Destination}}{{end}}'`. Stop if the expected data mount is missing. Keep the project name unchanged. Never use down -v, remove the volume or initialize it again.
+2. Make a protected backup outside the repository and synced folders. Run `docker compose exec db pg_dump -U afterimage -d afterimage -Fc -f /tmp/before-rotation.dump`, then `docker compose cp db:/tmp/before-rotation.dump /secure/path/before-rotation.dump` using your protected destination. Verify with pg_restore -l and test restore in isolation. Record look counts.
+3. Generate a unique random 64-character hex password in a password manager. Open `docker compose exec db psql -X -U afterimage -d afterimage`. Check current_user and current_database(). Run `SET password_encryption = 'scram-sha-256';` then `\password afterimage` and paste twice at hidden prompts. Keep this session open. Changing POSTGRES_PASSWORD alone does not rotate an initialized role.
+4. In another terminal run `docker compose exec db psql -X -h 127.0.0.1 -U afterimage -d afterimage -W`. Confirm the new password works and the old one fails on separate connections. If both work, inspect pg_hba.conf for trust authentication. Do not put passwords in command arguments, URLs, logs or chat.
+5. Update POSTGRES_PASSWORD privately in the ignored root .env and the API process secret store. Clear stale shell overrides. Spring does not automatically read Compose's .env. Close sessions and run `docker compose up -d --force-recreate db` with the original project and volume to disconnect existing clients and apply loopback binding. Verify the mount name, TCP login and counts again. Restart clients and check /api/health and /api/looks. Rotate any reuse separately. Keep backups and secrets out of Git and OneDrive.
+
+## Regression tests
+
+Use Bash, Docker, JDK 21 and Node 24. From the root run `(cd apps/web && npm ci && npm run build && npx playwright install chromium)` then `bash scripts/test-archive.sh`. Reserve ports 18481 and 15173. This starts an independent disposable PostgreSQL 17 container. Never point AFTERIMAGE_TEST_JDBC_URL at an existing archive. Tests write fixtures and a designer.

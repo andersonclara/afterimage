@@ -5,9 +5,9 @@ services:
     environment:
       POSTGRES_DB: afterimage
       POSTGRES_USER: afterimage
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - afterimage_pgdata:/var/lib/postgresql/data
 
