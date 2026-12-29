@@ -193,6 +193,37 @@ public class IntelligenceController {
         recent.add(now);
     }
 
+    record Trait(String dimension,String label,String state) {}
+    record Region<T>(String name,String mask,Double score,List<String> colors,List<Trait> attributes,List<T> matches) {}
+    record Scan(String parser,List<Region<SimilarityController.Hit>> views) {}
+    record Report(String parser,List<Region<Match>> views) {}
+
+    @PostMapping(value="/dna/scan",consumes={"image/jpeg","image/png"})
+    public ResponseEntity<Report> scan(HttpServletRequest request) throws IOException {
+        if (!enabled) throw unavailable();
+        throttle();
+        if (!uploads.tryAcquire()) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS);
+        try {
+            var body=request.getInputStream().readNBytes(4_000_001);
+            if(body.length>4_000_000) throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE);
+            if(body.length==0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+            var report=client.post().uri("/scan").contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .body(body).retrieve().body(Scan.class);
+            if(report==null || report.views()==null || report.views().size()>6) throw unavailable();
+            var ids=report.views().stream().flatMap(v->v.matches().stream().limit(12))
+                .map(SimilarityController.Hit::id).collect(Collectors.toSet());
+            Map<Long,Picture> live=ids.isEmpty()?Map.of():db.sql("SELECT * FROM dna_pictures WHERE key IN (:ids)")
+                .param("ids",ids).query(Picture.class).list().stream().collect(Collectors.toMap(Picture::key,Function.identity()));
+            var views=report.views().stream().map(v->new Region<>(v.name(),v.mask(),v.score(),v.colors(),v.attributes(),
+                v.matches().stream().limit(12).filter(h->live.containsKey(h.id()) && live.get(h.id()).digest().equals(h.sha256()))
+                    .map(h->new Match(live.get(h.id()),h.score())).toList())).toList();
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Report(report.parser(),views));
+        } catch (HttpClientErrorException error) {
+            throw new ResponseStatusException(error.getStatusCode());
+        } catch (RestClientException error) { throw unavailable(); }
+        finally { uploads.release(); }
+    }
+
     @PostMapping(value="/dna",consumes={"image/jpeg","image/png"})
     public ResponseEntity<List<Match>> upload(HttpServletRequest request,@RequestParam Map<String,String> input) throws IOException {
         throttle();

@@ -87,20 +87,12 @@ def compare(key: int, sha256: str):
 def encode_upload(content):
     if len(content) > 4_000_000 or not content.startswith((b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")):
         raise HTTPException(400, "Expected a JPEG or PNG up to 4 MB")
-    import io
-    from PIL import Image
+    from scanner import png
     reload_index()
     if not lock.acquire(blocking=False):
         raise HTTPException(429,"Inference already in progress")
     try:
-        try:
-            with Image.open(io.BytesIO(content)) as image:
-                if image.width * image.height > 12_000_000:
-                    raise ValueError()
-                image.load()
-        except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
-            raise HTTPException(400, "Invalid or oversized image")
-        return normalize([upload_encoder()(content)])[0]
+        return normalize([upload_encoder()(png(checked_image(content)))])[0]
     finally:
         lock.release()
 
@@ -132,3 +124,28 @@ def search(query: Search):
             raise HTTPException(404, "Missing query")
         vector = vectors[pos]
     return results(vector,query.allowed,query.limit)
+
+
+def checked_image(content):
+    from PIL import Image
+    from scanner import decode
+    try:
+        return decode(content)
+    except (OSError,ValueError,SyntaxError,Image.DecompressionBombError):
+        raise HTTPException(400,"Invalid or oversized image")
+
+
+@app.post("/scan")
+def analyze(content: bytes = Body(media_type="application/octet-stream")):
+    from scanner import scan
+    if not lock.acquire(blocking=False):
+        raise HTTPException(429,"Inference already in progress")
+    try:
+        image=checked_image(content)
+        reload_index()
+        ids=app.state.index[0]
+        def match(vector):
+            return results(vector,ids[ids>0],6)["matches"] + results(vector,ids[ids<0],6)["matches"]
+        return scan(image,upload_encoder(),match)
+    finally:
+        lock.release()

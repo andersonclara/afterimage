@@ -163,4 +163,12 @@ class ArchiveIntegrationTests {
         mvc.perform(get("/api/trends?group=invalid")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/runway?size=5000")).andExpect(status().isBadRequest());
     }
+
+    @Test
+    void scannerRequiresAnEnabledServiceAndImageMediaType() throws Exception {
+        mvc.perform(post("/api/dna/scan").contentType(MediaType.TEXT_PLAIN).content("not an image"))
+                .andExpect(status().isUnsupportedMediaType());
+        mvc.perform(post("/api/dna/scan").contentType(MediaType.IMAGE_JPEG).content(new byte[] {1}))
+                .andExpect(status().isServiceUnavailable());
+    }
 }

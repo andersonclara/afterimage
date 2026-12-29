@@ -1,9 +1,66 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "dimensions": {
-    "silhouette": ["fitted", "flared", "oversized", "straight cut"],
-    "color": ["blue", "yellow", "red", "pink", "black", "white", "green"],
-    "texture": ["smooth", "ruffled", "ribbed", "quilted"],
-    "construction": ["layered", "pleated", "draped", "tailored"]
+    "silhouette": [
+      "fitted",
+      "flared",
+      "oversized",
+      "straight cut"
+    ],
+    "color": [
+      "blue",
+      "yellow",
+      "red",
+      "pink",
+      "black",
+      "white",
+      "green"
+    ],
+    "texture": [
+      "smooth",
+      "ruffled",
+      "ribbed",
+      "quilted"
+    ],
+    "construction": [
+      "layered",
+      "pleated",
+      "draped",
+      "tailored"
+    ]
+  },
+  "scannerOnly": {
+    "category": [
+      "hat",
+      "sunglasses",
+      "upper garment",
+      "skirt",
+      "trousers",
+      "dress",
+      "belt",
+      "footwear",
+      "bag",
+      "scarf"
+    ],
+    "pattern": [
+      "solid color",
+      "striped",
+      "floral",
+      "checked",
+      "animal print"
+    ],
+    "appearance": [
+      "velvet-like",
+      "denim-like",
+      "leather-like",
+      "satin-like",
+      "lace-like"
+    ],
+    "aesthetic": [
+      "minimalist",
+      "romantic",
+      "avant-garde",
+      "sporty"
+    ]
   }
 }
