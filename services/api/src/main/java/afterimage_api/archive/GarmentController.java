@@ -36,13 +36,13 @@ public class GarmentController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Garment>> browse(@RequestParam(defaultValue = "") String q) {
+    public ResponseEntity<List<Garment>> browse(@RequestParam(defaultValue = "") String q, @RequestParam(defaultValue="0") int page) {
         return respond(db.sql("""
             SELECT * FROM visible_garments
             WHERE strpos(lower(concat_ws(' ',title,creators,materials,date_label,accession,external_id)),
                          lower(:query)) > 0
-            ORDER BY earliest_year NULLS LAST, id
-            """).param("query", q.strip()).query(Garment.class).list());
+            ORDER BY earliest_year NULLS LAST, id LIMIT 24 OFFSET :offset
+            """).param("query", q.strip()).param("offset",Math.max(0L,(long)page*24)).query(Garment.class).list());
     }
 
     private Garment record(long id) {

@@ -6,7 +6,9 @@ from index_archive import Clip
 from fastapi import FastAPI, HTTPException, Query
 import numpy as np
 from index_archive import INDEX, version
-from ranking import normalize, rank
+from ranking import normalize, rank, topk
+from pydantic import BaseModel, Field
+import base64
 
 
 @asynccontextmanager
@@ -56,12 +58,19 @@ def upload_encoder():
     return Clip()
 
 
-def results(vector):
+@app.get("/health")
+def health():
+    reload_index()
+    return {"ready": True, "count": len(app.state.index[0])}
+
+
+def results(vector, allowed=None, limit=24):
     ids, hashes, vectors = app.state.index
     scores = vectors @ vector
+    subset = np.arange(len(ids)) if allowed is None else np.flatnonzero(np.isin(ids, allowed))
     return {"version": version(), "matches": [
         {"id": int(ids[i]), "sha256": str(hashes[i]), "score": float(scores[i])}
-        for i in np.argsort(-scores, kind="stable")[:100]
+        for i in subset[topk(scores[subset], limit)]
     ]}
 
 
@@ -75,14 +84,15 @@ def compare(key: int, sha256: str):
     return results(vectors[pos])
 
 
-@app.post("/compare")
-def upload(content: bytes = Body(media_type="application/octet-stream")):
+def encode_upload(content):
     if len(content) > 4_000_000 or not content.startswith((b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")):
         raise HTTPException(400, "Expected a JPEG or PNG up to 4 MB")
     import io
     from PIL import Image
     reload_index()
-    with lock:
+    if not lock.acquire(blocking=False):
+        raise HTTPException(429,"Inference already in progress")
+    try:
         try:
             with Image.open(io.BytesIO(content)) as image:
                 if image.width * image.height > 12_000_000:
@@ -90,4 +100,35 @@ def upload(content: bytes = Body(media_type="application/octet-stream")):
                 image.load()
         except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
             raise HTTPException(400, "Invalid or oversized image")
-        return results(normalize([upload_encoder()(content)])[0])
+        return normalize([upload_encoder()(content)])[0]
+    finally:
+        lock.release()
+
+
+@app.post("/compare")
+def upload(content: bytes = Body(media_type="application/octet-stream")):
+    return results(encode_upload(content))
+
+
+class Search(BaseModel):
+    allowed: list[int] = Field(max_length=100000)
+    limit: int = Field(ge=1, le=32)
+    key: int | None = None
+    digest: str | None = None
+    content: str | None = None
+
+
+@app.post("/rank")
+def search(query: Search):
+    reload_index()
+    ids, hashes, vectors = app.state.index
+    if query.content:
+        vector = encode_upload(base64.b64decode(query.content, validate=True))
+    else:
+        if query.key is None:
+            raise HTTPException(400, "Missing query")
+        pos = int(np.searchsorted(ids,query.key))
+        if pos == len(ids) or ids[pos] != query.key or hashes[pos] != query.digest:
+            raise HTTPException(404, "Missing query")
+        vector = vectors[pos]
+    return results(vector,query.allowed,query.limit)

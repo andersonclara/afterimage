@@ -1,5 +1,7 @@
 """Single index writer. Run once or poll continuously, outside Spring."""
 import argparse
+import tempfile
+import pathlib
 import json
 from functools import cache
 import time
@@ -16,7 +18,7 @@ PROMPTS = {
     "texture": ["smooth", "ruffled", "ribbed", "quilted"],
     "construction": ["layered", "pleated", "draped", "tailored"],
 }
-CLASSIFIER = version() + "/candidate-v1"
+CLASSIFIER = version() + "/candidate-v2"
 
 
 @cache
@@ -34,6 +36,15 @@ def concepts():
 @cache
 def encoder():
     return Clip()
+
+
+def classify(scores):
+    # Conservative abstention heuristic. These are cosine gaps, not probabilities.
+    best = int(np.argmax(scores))
+    margin = float(scores[best] - np.partition(scores, -2)[-2])
+    state = "unknown" if scores[best] < .18 or margin < .004 else (
+        "uncertain" if margin < .015 else "candidate")
+    return best, margin, state
 
 
 def refresh(db):
@@ -60,13 +71,18 @@ def refresh(db):
             cursor.execute(SQL)
             count = build(cursor, encode, INDEX)
         with np.load(INDEX, allow_pickle=False) as snapshot:
+            done = {row[0] for row in db.execute(
+                "SELECT digest FROM visual_candidates WHERE model=%s GROUP BY digest HAVING count(*)=%s",
+                (CLASSIFIER,len(PROMPTS)))}
             for digest, vector in zip(snapshot["hashes"], snapshot["vectors"]):
+                if digest in done:
+                    continue
                 for dimension, matrix in concepts().items():
                     scores = matrix @ vector
-                    best = int(np.argmax(scores))
-                    db.execute("""INSERT INTO visual_candidates VALUES (%s,%s,%s,%s,%s)
+                    best, margin, state = classify(scores)
+                    db.execute("""INSERT INTO visual_candidates VALUES (%s,%s,%s,%s,%s,%s,%s)
                          ON CONFLICT DO NOTHING""", (str(digest), CLASSIFIER, dimension,
-                         PROMPTS[dimension][best], float(scores[best])))
+                         PROMPTS[dimension][best] if state != "unknown" else "unknown", float(scores[best]), state, margin))
         db.execute("REFRESH MATERIALIZED VIEW runway_observations")
     print(json.dumps({"indexed": count, "computed": calculated, "reused": count-calculated}), flush=True)
 
@@ -101,7 +117,7 @@ if __name__ == "__main__":
     parser.add_argument("--retry-failed", action="store_true")
     args = parser.parse_args()
     with psycopg.connect(autocommit=True) as db:
-        if args.refresh:
+        if args.refresh or not INDEX.exists():
             db.execute("INSERT INTO processing_jobs DEFAULT VALUES")
         if args.retry_failed:
             db.execute("UPDATE processing_jobs SET status='pending', attempts=0,available_at=now() WHERE status='failed'")
@@ -114,4 +130,5 @@ if __name__ == "__main__":
                     raise
             if not args.watch:
                 break
+            pathlib.Path(tempfile.gettempdir(), "heartbeat").touch()
             time.sleep(15)

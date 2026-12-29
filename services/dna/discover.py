@@ -1,5 +1,7 @@
 """Review-only discovery. Never imports media or promotes a candidate automatically."""
 import argparse
+import tempfile
+import pathlib
 from datetime import date, datetime, timezone
 from email.utils import parsedate_to_datetime
 import json
@@ -95,11 +97,79 @@ def releases(body):
 
 
 PARSERS = {"commons": commons, "ical": calendar, "rss": releases}
-COMMONS = {"name": "commons-runway", "kind": "commons", "seconds": 2,
-           "url": "https://commons.wikimedia.org/w/api.php?" + urlencode(dict(
-               action="query", format="json", formatversion=2, generator="categorymembers",
-               gcmtitle="Category:Fashion shows", gcmtype="file",
-               gcmlimit=25, gcmsort="timestamp", gcmdir="desc", prop="info"))}
+ROOTS = ["Paris Fashion Week","Fashion shows in Paris","Milan Fashion Week",
+         "London Fashion Week","New York Fashion Week","Haute couture fashion shows"]
+API = "https://commons.wikimedia.org/w/api.php?"
+
+
+def photo_facts(page):
+    info = page["imageinfo"][0]
+    fields = info["extmetadata"]
+    def value(name):
+        return fields.get(name,{}).get("value","")
+    return dict(title=page["title"], license=value("LicenseShortName"), licenseUrl=value("LicenseUrl"),
+                artist=value("Artist"), credit=value("Credit"), categories=value("Categories"),
+                restrictions=value("Restrictions"), description=value("ImageDescription"),
+                date=value("DateTimeOriginal"), sha1=info["sha1"], mime=info.get("mime","image/jpeg" if
+                info.get("url","").split("?")[0].lower().endswith((".jpeg",".jpg")) else "unknown"))
+
+
+def enqueue(db, page):
+    if not page.get("imageinfo") or page.get("ns") != 6:
+        return 0
+    facts = photo_facts(page)
+    return db.execute("""INSERT INTO photo_review(page_id,revision,facts) VALUES (%s,%s,%s)
+                      ON CONFLICT DO NOTHING""",(page["pageid"],page["lastrevid"],Jsonb(facts))).rowcount
+
+
+def scan(db, root, depth, pages, force=False, year=None):
+    """Bounded breadth-first traversal. Save the continuation and frontier with each page."""
+    key = f"commons:{root}:{depth}:{year or 'all'}"
+    db.execute("INSERT INTO discovery_sources(source) VALUES (%s) ON CONFLICT DO NOTHING",(key,))
+    row = db.execute("""UPDATE discovery_sources SET checked_at=now(),next_check=now()+interval '15 minutes'
+           WHERE source=%s AND (next_check<=now() OR %s) RETURNING cursor_state""",(key,force)).fetchone()
+    if not row:
+        return
+    state = row[0] or dict(queue=[[root,0]], seen=[root], token={})
+    try:
+        for _ in range(pages):
+            cat, level = state["queue"][0]
+            params = dict(action="query",format="json",formatversion=2,generator="categorymembers",
+                gcmtitle="Category:"+cat,gcmtype="file|subcat",gcmlimit=25,gcmsort="timestamp",gcmdir="desc",
+                prop="info|imageinfo",iiprop="sha1|mime|extmetadata",
+                iiextmetadatafilter="LicenseShortName|LicenseUrl|Artist|Credit|ImageDescription|DateTimeOriginal|Restrictions|Categories")
+            raw,_ = fetch(API + urlencode(params | state["token"]),None,2)
+            result = json.loads(raw)
+            if "error" in result:
+                raise ValueError(result["error"]["code"])
+            new = 0
+            with db.transaction():
+                for item in result.get("query",{}).get("pages",[]):
+                    if item["ns"] == 14 and level < depth:
+                        child = item["title"].split(":",1)[1]
+                        if child not in state["seen"] and len(state["seen"]) < 200:
+                            state["seen"].append(child)
+                            state["queue"].append([child,level+1])
+                    elif item.get("imageinfo"):
+                        facts = photo_facts(item)
+                        if year and str(year) not in (facts["date"]+facts["title"]+facts["categories"]):
+                            continue
+                        new += enqueue(db,item)
+                        db.execute("""INSERT INTO discovery_inbox(source,external_id,fingerprint,facts)
+                            VALUES (%s,%s,%s,%s) ON CONFLICT DO NOTHING""",(key,str(item["pageid"]),
+                            fingerprint(item["lastrevid"]),Jsonb(dict(category=cat,revision=item["lastrevid"]))))
+                state["token"] = result.get("continue",{})
+                if not state["token"]:
+                    state["queue"].pop(0)
+                db.execute("""UPDATE discovery_sources SET cursor_state=%s,error=NULL,last_success=now(),
+                    next_check=now()+interval '1 minute'*%s WHERE source=%s""",
+                    (Jsonb(state) if state["queue"] else None,15 if state["queue"] else 1440,key))
+            print(json.dumps(dict(source=key,category=cat,new=new,remaining=len(state["queue"]))),flush=True)
+            if not state["queue"]:
+                break
+    except Exception as error:
+        db.execute("UPDATE discovery_sources SET error=%s WHERE source=%s",(type(error).__name__,key))
+        print(json.dumps(dict(source=key,error=type(error).__name__)),flush=True)
 
 
 def check(db, source, force=False):
@@ -134,8 +204,13 @@ if __name__ == "__main__":
     parser.add_argument("--watch", action="store_true")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--health", action="store_true")
+    parser.add_argument("--category", "--designer", "--house", "--week", "--collection",
+                        action="append", dest="roots", help="Exact Commons category, without Category:")
+    parser.add_argument("--depth",type=int, choices=range(4),default=1)
+    parser.add_argument("--pages",type=int, choices=range(1,21),default=2)
+    parser.add_argument("--year",type=int)
     args = parser.parse_args()
-    sources = [COMMONS]
+    sources = []
     if args.feeds:
         for item in json.loads(args.feeds.read_text(encoding="utf-8-sig")):
             if not item.get("permissionEvidence") or item["kind"] not in ("rss", "ical"):
@@ -149,7 +224,12 @@ if __name__ == "__main__":
             while True:
                 for source in sources:
                     check(db, source, args.force)
+                for root in args.roots or ROOTS:
+                    scan(db,root,args.depth,args.pages,args.force,args.year)
+                from review import drain
+                drain(db)
                 args.force = False
                 if not args.watch:
                     break
+                pathlib.Path(tempfile.gettempdir(), "heartbeat").touch()
                 time.sleep(300)

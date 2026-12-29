@@ -8,9 +8,19 @@ import psycopg
 import discover
 from runway import collection
 import process
+from review import validate, decide
+from ranking import topk
 
 
 class Feeds(TestCase):
+    def test_confidence_and_ties(self):
+        self.assertEqual(process.classify(np.array([.12,.01]))[2],"unknown")
+        self.assertEqual(process.classify(np.array([.31,.30]))[2],"uncertain")
+        self.assertEqual(process.classify(np.array([.34,.30]))[2],"candidate")
+        np.testing.assert_array_equal(topk(np.array([1.,2.,2.,2.]),2), [1,2])
+        with self.assertRaises(ValueError):
+            validate({"license":"CC BY-SA 4.0"})
+
     def test_calendar_and_release(self):
         body = b"BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:1\nDTSTART;VALUE=DATE:20260912\nSUMMARY:Test\nEND:VEVENT\nEND:VCALENDAR"
         self.assertEqual(list(discover.calendar(body)), [("1", {"DTSTART":"20260912","SUMMARY":"Test"})])
@@ -31,7 +41,7 @@ class Pipeline(TestCase):
             db.execute("CREATE SCHEMA runway_test")
             db.execute("SET LOCAL search_path = runway_test")
             folder = Path(__file__).resolve().parents[1] / "api/src/main/resources/db/migration"
-            for migration in sorted(folder.glob("V[1234]__*.sql")):
+            for migration in sorted(folder.glob("V[12345]__*.sql")):
                 db.execute(migration.read_text(encoding="utf8"))
             row = dict(house="Test only", year=2025, season="spring-summer", type="Test",
                        title="Test", source="https://example.org/show")
@@ -40,12 +50,25 @@ class Pipeline(TestCase):
             self.assertEqual(collection(db, row | {"designer": "Test credit"}), cid)
             self.assertEqual(db.execute("SELECT count(*) FROM collections").fetchone()[0], 1)
             self.assertEqual(db.execute("SELECT count(*) FROM runway_access").fetchone()[0], 0)
+            first = {"query":{"pages":[{"pageid":98,"lastrevid":7,"title":"File:Test.jpg","ns":6,
+                     "imageinfo":[{"sha1":"sample","mime":"image/jpeg","extmetadata":{}}]}]},
+                     "continue":{"gcmcontinue":"testnext","continue":"gcmcontinue||"}}
+            import json
+            with mock.patch.object(discover,"fetch",side_effect=[
+                    (json.dumps(first).encode(),None), (b'{"batchcomplete":true}',None)]) as fetch:
+                discover.scan(db,"Synthetic",1,1,True)
+                discover.scan(db,"Synthetic",1,1,True)
+                self.assertIn("gcmcontinue=testnext",fetch.call_args.args[0])
+            with self.assertRaises(ValueError):
+                decide(db,98,7,True,"missing grant",cid,"Author","Test")
+            decide(db,98,7,False,"Unverified image")
+            self.assertEqual(db.execute("SELECT state FROM photo_review").fetchone()[0],"rejected")
             source = {"kind": "rss", "name": "demo", "url": "https://example.org"}
             feed = b"<rss><channel><item><link>https://example.org/show</link></item></channel></rss>"
             with mock.patch.object(discover, "fetch", return_value=(feed,"tag")):
                 discover.check(db, source, True)
                 discover.check(db, source, True)
-            self.assertEqual(db.execute("SELECT count(*) FROM discovery_inbox").fetchone()[0], 1)
+            self.assertEqual(db.execute("SELECT count(*) FROM discovery_inbox WHERE source='demo'").fetchone()[0], 1)
             with mock.patch.object(process, "refresh", side_effect=ValueError):
                 with self.assertRaises(ValueError):
                     process.work(db)

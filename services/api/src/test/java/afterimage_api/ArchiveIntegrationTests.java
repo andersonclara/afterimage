@@ -135,4 +135,32 @@ class ArchiveIntegrationTests {
         mvc.perform(get(path + "/image")).andExpect(status().isNotFound());
         mvc.perform(get(path + "/download")).andExpect(status().isNotFound());
     }
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void syntheticEditorialIndexIsPagedAndNeverCountsMissingImages() throws Exception {
+        long designer = jdbc.sql("INSERT INTO designers(name) VALUES ('Synthetic CI house') RETURNING id")
+                .query(Long.class).single();
+        for (int year : new int[]{2020,2021,2022}) {
+            long id = jdbc.sql("""
+                INSERT INTO collections(designer_id,source_key,title,season,year,collection_type,source_url,development_fixture)
+                VALUES (?,?, 'CI edition','spring-summer',?,'Synthetic','https://example.invalid',false) RETURNING id""")
+                .params(designer,"ci:"+year,year).query(Long.class).single();
+            jdbc.sql("INSERT INTO runway_editions(collection_id,fingerprint,fashion_week) VALUES (?,'synthetic','Test week')")
+                .param(id).update();
+        }
+        mvc.perform(get("/api/runway?page=1&size=2").param("house","Synthetic CI house"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(3))
+                .andExpect(jsonPath("$.editions.length()").value(1)).andExpect(jsonPath("$.editions[0].year").value(2020));
+        mvc.perform(get("/api/trends?group=week")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows[0].collections").value(3))
+                .andExpect(jsonPath("$.rows[0].analyzed").value(0));
+        mvc.perform(get("/api/trends?start=2021&end=2022&season=spring-summer").param("week","Test week"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.rows.length()").value(2))
+                .andExpect(jsonPath("$.rows[0].name").value("2021"));
+        mvc.perform(get("/api/trends?start=2022&end=2021")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/trends?start=1990&end=2020")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/trends?house=absent")).andExpect(jsonPath("$.rows").isEmpty());
+        mvc.perform(get("/api/trends?group=invalid")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/runway?size=5000")).andExpect(status().isBadRequest());
+    }
 }

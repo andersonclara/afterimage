@@ -35,6 +35,9 @@ class IndexTest(TestCase):
                 self.assertEqual(len(response.json()["matches"]), 4)
                 self.assertEqual(client.post("/compare", content=b"bad", headers={
                     "Content-Type": "application/octet-stream"}).status_code, 400)
+                response=client.post("/rank",json={"allowed":[-2,2],"key":-1,"digest":rows[1][1],"limit":1})
+                self.assertEqual([m["id"] for m in response.json()["matches"]],[-2])
+                self.assertEqual(client.post("/rank",json={"allowed":[],"limit":100}).status_code,422)
                 for i, digest, _ in rows:
                     response = client.get(f"/similar/{i}", params={"sha256": digest}).json()
                     self.assertEqual([hit["id"] for hit in response["matches"]],

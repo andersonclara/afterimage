@@ -12,9 +12,22 @@ def normalize(rows):
     return np.ascontiguousarray(matrix / lengths)
 
 
+def topk(scores, limit):
+    """Partial selection with deterministic ascending-index tie breaking."""
+    if limit < 1:
+        raise ValueError("Invalid limit")
+    if len(scores) <= limit:
+        return np.argsort(-scores, kind="stable")
+    threshold = np.partition(scores, -limit)[-limit]
+    above = np.flatnonzero(scores > threshold)
+    tied = np.flatnonzero(scores == threshold)[:limit-len(above)]
+    selected = np.concatenate((above,tied))
+    return selected[np.argsort(-scores[selected],kind="stable")]
+
+
 def rank(unit, query, limit, score=None):
     if not 0 <= query < len(unit) or limit < 1:
         raise ValueError("Invalid query or limit")
     values = unit @ unit[query] if score is None else score(unit, query)
-    return [(int(i), float(values[i])) for i in np.argsort(-values, kind="stable")
+    return [(int(i), float(values[i])) for i in topk(values,limit+1)
             if i != query][:limit]

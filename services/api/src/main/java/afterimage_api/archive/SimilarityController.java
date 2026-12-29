@@ -31,7 +31,7 @@ public class SimilarityController {
         var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(1)).build());
         factory.setReadTimeout(Duration.ofSeconds(3));
-        client = RestClient.builder().baseUrl("http://127.0.0.1:8091").requestFactory(factory).build();
+        client = RestClient.builder().baseUrl(System.getenv().getOrDefault("DNA_URL","http://127.0.0.1:8091")).requestFactory(factory).build();
     }
 
     @GetMapping("/api/looks/{id}/similar")
