@@ -25,7 +25,7 @@ def validate(facts):
             or re.search("review needed|disputed|deletion request|personality rights warning",
                          facts.get("categories", ""), re.I)):
         raise ValueError("Missing evidence, rights conflict or unsupported license")
-    if license_name != "CC0" and facts.get("licenseUrl", "").rstrip("/") != LICENSES[license_name].rstrip("/"):
+    if facts.get("licenseUrl", "").rstrip("/") != LICENSES[license_name].rstrip("/"):
         raise ValueError("License URL mismatch")
 
 
@@ -39,6 +39,10 @@ def decide(db, page, revision, approve, note, collection=None, author=None, capt
             raise ValueError("Not pending")
         if approve:
             validate(row[0])
+            db.execute("SELECT pg_advisory_xact_lock(4637274)")
+            if db.execute("""SELECT 1 FROM photo_review WHERE state IN ('approved','processing','published')
+                AND (page_id=%s OR facts->>'sha1'=%s)""",(page,row[0]['sha1'])).fetchone():
+                raise ValueError("Page or source bytes already accepted")
             if not collection or not author or not author.strip() or not caption or not caption.strip():
                 raise ValueError("Collection, author and caption required")
         db.execute("""UPDATE photo_review SET state=%s,collection_id=%s,attribution=%s,caption=%s,
@@ -89,6 +93,12 @@ def inspect_queue(db, query):
         if command == "reject":
             decide(db,page,revision,False,note)
             continue
+        if input("Independently verified creator, subject rights, event, storage, display, embeddings and redistribution? Type verified > ")!="verified":
+            continue
+        from triage import evidence
+        note=json.dumps(dict(reason=note,original=evidence(input("Original source URL > ")),
+                             licenseEvidence=evidence(input("Rights proof URL > ")),
+                             eventEvidence=evidence(input("Event evidence URL > ")),allUsesVerified=True))
         house = input("Find a collection by house > ")
         for row in db.execute("SELECT id,house,title,kind FROM edition_index WHERE house ILIKE %s ORDER BY year DESC LIMIT 25",
                               ("%" + house + "%",)):
@@ -97,12 +107,11 @@ def inspect_queue(db, query):
                input("Exact photographer credit > "),input("Accurate caption > "))
 
 
-def publish(db, task):
+def thumbnail(page,rev,facts,bound):
     from discover import photo_facts
-    page, rev, facts, cid, author, caption, note = task
     validate(facts)
     url = "https://commons.wikimedia.org/w/api.php?" + urlencode(dict(action="query",pageids=page,
-        prop="info|imageinfo",iiprop="url|sha1|mime|extmetadata",iiurlwidth=500,format="json",formatversion=2))
+        prop="info|imageinfo",iiprop="url|sha1|mime|extmetadata",iiurlwidth=bound,format="json",formatversion=2))
     body,_ = fetch(url,None,2)
     item = json.loads(body)["query"]["pages"][0]
     fresh = photo_facts(item)
@@ -116,9 +125,17 @@ def publish(db, task):
         raise ValueError("Untrusted media host")
     data,_ = fetch(thumb,None,2)
     with Image.open(io.BytesIO(data)) as image:
-        if image.format != "JPEG" or image.width > 500 or image.height > 2000:
+        if image.format != "JPEG" or image.width > bound or image.height > 2000:
             raise ValueError("Not a bounded JPEG")
         image.load()
+        width,height=image.size
+    return item,data
+
+
+def publish(db, task):
+    page, rev, facts, cid, author, caption, note = task
+    item,data=thumbnail(page,rev,facts,500)
+    with Image.open(io.BytesIO(data)) as image:
         width,height=image.size
     digest = hashlib.sha256(data).hexdigest()
     name = facts["title"].removeprefix("File:")

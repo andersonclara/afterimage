@@ -61,8 +61,27 @@ class Pipeline(TestCase):
                 self.assertIn("gcmcontinue=testnext",fetch.call_args.args[0])
             with self.assertRaises(ValueError):
                 decide(db,98,7,True,"missing grant",cid,"Author","Test")
+            from triage import apply_batch
+            from psycopg.types.json import Jsonb
+            sample=dict(title="File:Synthetic.jpg",license="CC BY 2.0",artist="Synthetic",
+                        licenseUrl="https://creativecommons.org/licenses/by/2.0/",credit="Synthetic",
+                        sha1="abc",mime="image/jpeg")
+            for page in (99,100):
+                db.execute("INSERT INTO photo_review(page_id,revision,facts) VALUES (%s,1,%s)",(page,Jsonb(sample)))
+            grant=dict(page=99,revision=1,action="approve",reason="Test only",collection=cid,author="Synthetic",
+                       caption="Fixture",sha1="abc",creatorVerified=True,eventVerified=True,subjectRights=True,
+                       embedding=True,storage=True,display=True,redistribution=True,original="https://example.invalid/a",
+                       licenseEvidence="https://example.invalid/b",eventEvidence="https://example.invalid/c")
+            apply_batch(db,[grant])
+            with self.assertRaises(ValueError):
+                apply_batch(db,[grant,grant|dict(page=100)],True)
+            with self.assertRaises(ValueError):
+                apply_batch(db,[grant|dict(display=False)],True)
+            self.assertEqual(db.execute("SELECT count(*) FROM photo_review WHERE state='approved'").fetchone()[0],0)
+            apply_batch(db,[grant],True)
+            self.assertEqual(db.execute("SELECT state FROM photo_review WHERE page_id=99").fetchone()[0],"approved")
             decide(db,98,7,False,"Unverified image")
-            self.assertEqual(db.execute("SELECT state FROM photo_review").fetchone()[0],"rejected")
+            self.assertEqual(db.execute("SELECT state FROM photo_review WHERE page_id=98").fetchone()[0],"rejected")
             source = {"kind": "rss", "name": "demo", "url": "https://example.org"}
             feed = b"<rss><channel><item><link>https://example.org/show</link></item></channel></rss>"
             with mock.patch.object(discover, "fetch", return_value=(feed,"tag")):
