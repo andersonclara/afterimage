@@ -8,6 +8,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Validate isolated deployment configuration
+        run: POSTGRES_PASSWORD="$(openssl rand -hex 32)" docker compose -f compose.yaml -f compose.services.yaml config --quiet
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
