@@ -41,6 +41,7 @@ function ArchivePanel() {
 
   return <div className="archive-workspace">
     <div className="archive-workspace-controls">
+      <Link className="text-link" to="/garments">Explore museum garments</Link>
       <form className="search-form" role="search" onSubmit={event => {
         event.preventDefault();
         const q = String(new FormData(event.currentTarget).get('q') ?? '').trim();

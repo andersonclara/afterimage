@@ -17,7 +17,11 @@ FROM looks l JOIN collections c ON c.id = l.collection_id
 JOIN image_assets i ON i.id = l.image_asset_id
 JOIN image_blobs b ON b.sha256 = i.sha256
 WHERE NOT c.development_fixture AND i.rights_status = 'approved'
-ORDER BY l.id
+UNION ALL
+SELECT -g.id, b.sha256, b.content
+FROM visible_garments g JOIN image_blobs b ON b.sha256=g.digest
+WHERE g.searchable
+ORDER BY 1
 """
 
 
@@ -74,4 +78,4 @@ if __name__ == "__main__":
             cursor.itersize = 8
             cursor.execute(SQL)
             count = build(cursor, encoder, INDEX)
-            print(version(), count, "approved looks indexed")
+            print(version(), count, "approved images indexed")

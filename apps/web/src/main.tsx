@@ -1,3 +1,4 @@
+import { GarmentArchive, GarmentPage } from './garments';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
@@ -14,6 +15,8 @@ createRoot(document.getElementById('root')!).render(
       <Routes>
         <Route element={<Shell />}>
           <Route index element={<HomePage />} />
+          <Route path="garments" element={<GarmentArchive />} />
+          <Route path="garments/:id" element={<GarmentPage />} />
           <Route path="archive" element={<ArchivePage />} />
           <Route path="dna" element={<ResearchPage key="dna" module="dna" />} />
           <Route path="trends" element={<ResearchPage key="trends" module="trends" />} />

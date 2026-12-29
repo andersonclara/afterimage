@@ -39,20 +39,25 @@ public class SimilarityController {
     public ResponseEntity<Results> similar(@PathVariable long id) {
         String digest = archive.approvedDigest(id).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Look was not found"));
+        Ranking ranking = rank(id, digest);
+        // The offline index may outlive a rights change or image replacement.
+        var items = ranking.matches().stream().limit(12)
+                .filter(hit -> hit.id() != id && archive.approvedDigest(hit.id())
+                        .filter(hash -> hash.equals(hit.sha256())).isPresent())
+                .map(Hit::id).distinct().limit(6).map(archive::look).toList();
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(new Results(ranking.version(), items));
+    }
+
+    Ranking rank(long id, String digest) {
         if (!enabled) throw unavailable();
         try {
             Ranking ranking = client.get().uri("/similar/{id}?sha256={digest}", id, digest)
                     .retrieve().body(Ranking.class);
             if (ranking == null || ranking.matches() == null) throw unavailable();
-            // The offline index may outlive a rights change or image replacement.
-            var items = ranking.matches().stream().limit(12)
-                    .filter(hit -> hit.id() != id && archive.approvedDigest(hit.id())
-                            .filter(hash -> hash.equals(hit.sha256())).isPresent())
-                    .map(Hit::id).distinct().limit(6).map(archive::look).toList();
-            return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                    .body(new Results(ranking.version(), items));
+            return ranking;
         } catch (HttpClientErrorException.NotFound missing) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Look is not indexed");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Image is not indexed");
         } catch (RestClientException failure) {
             throw unavailable();
         }

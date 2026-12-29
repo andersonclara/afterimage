@@ -73,6 +73,7 @@ export function ArchivePage() {
   return <div className="frame page-section">
     <header className="page-heading">
       <h1>Runway archive</h1>
+      <Link className="text-link" to="/garments">Browse museum garments</Link>
       <p>Explore looks by designer, season, and garment detail.</p>
     </header>
     <div className="archive-controls">

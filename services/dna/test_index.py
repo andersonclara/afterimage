@@ -24,6 +24,18 @@ class IndexTest(TestCase):
                 with self.assertRaises(ValueError), TestClient(app.app):
                     pass
 
+    def test_museum_and_runway_keys_never_mix(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "test.npz"
+            rows = [(i, hashlib.sha256(str(i).encode()).hexdigest(), str(i).encode())
+                    for i in (-2, -1, 1, 2)]
+            build(rows, lambda content: np.ones(512), path)
+            with mock.patch.object(app, "INDEX", path), TestClient(app.app) as client:
+                for i, digest, _ in rows:
+                    response = client.get(f"/similar/{i}", params={"sha256": digest}).json()
+                    self.assertEqual([hit["id"] for hit in response["matches"]],
+                                     [3 - i if i > 0 else -3 - i])
+
     def test_empty(self):
         with TemporaryDirectory() as directory:
             path = Path(directory) / "test.npz"

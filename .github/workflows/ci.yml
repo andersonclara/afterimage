@@ -36,6 +36,15 @@ jobs:
       - working-directory: services/dna
         run: |
           python -m pip install -r search.txt
+          export POSTGRES_PASSWORD="$(openssl rand -hex 32)"
+          db=$(docker run -d --rm -e POSTGRES_PASSWORD -p 127.0.0.1:55439:5432 postgres:17)
+          trap 'docker stop "$db"' EXIT
+          export MET_TEST_DATABASE=postgresql://postgres@127.0.0.1:55439/postgres
+          export PGPASSWORD="$POSTGRES_PASSWORD"
+          for i in {1..30}; do
+            docker exec "$db" pg_isready -h 127.0.0.1 -U postgres && break
+            sleep 1
+          done
           python -m unittest
           g++ -std=c++17 -O3 -shared -fPIC rank.cpp -o rank.so
           OPENBLAS_NUM_THREADS=1 python benchmark.py

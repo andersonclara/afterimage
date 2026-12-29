@@ -105,5 +105,34 @@ class ArchiveIntegrationTests {
         mvc.perform(get(URI.create(location))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.country").value("US")).andExpect(jsonPath("$.yearFounded").value(2000));
     }
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void museumPermissionsAreIndependentAndDefaultClosed() throws Exception {
+        long id = jdbc.sql("""
+                INSERT INTO historical_sources(provider,external_id) VALUES ('test','test-only')
+                RETURNING id""").query(Long.class).single();
+        String digest = jdbc.sql("SELECT sha256 FROM image_blobs LIMIT 1").query(String.class).single();
+        long revision = jdbc.sql("""
+                INSERT INTO source_revisions(source_id,api_url,metadata,fingerprint,digest,license_url,
+                    policy_url,storage_allowed,embedding_allowed,display_allowed,redistribution_allowed)
+                VALUES (?, 'test', '{}', ?, ?, 'test', 'test', true, true, true, true) RETURNING id""")
+                .params(id, digest, digest).query(Long.class).single();
+        jdbc.sql("""
+                INSERT INTO museum_garments(source_id,revision_id,accession,title,citation)
+                VALUES (?,?,'test','Test garment','test')""").params(id, revision).update();
+        String path = "/api/garments/" + id;
+        mvc.perform(get(path)).andExpect(status().isNotFound());
+        mvc.perform(get(path + "/image")).andExpect(status().isNotFound());
+        jdbc.sql("UPDATE museum_garments SET storage_allowed=true, display_allowed=true WHERE source_id=?")
+                .param(id).update();
+        mvc.perform(get(path)).andExpect(status().isOk()).andExpect(jsonPath("$.searchable").value(false));
+        mvc.perform(get(path + "/image")).andExpect(status().isOk());
+        mvc.perform(get(path + "/download")).andExpect(status().isNotFound());
+        mvc.perform(get(path + "/similar")).andExpect(status().isNotFound());
+        jdbc.sql("UPDATE museum_garments SET redistribution_allowed=true WHERE source_id=?").param(id).update();
+        mvc.perform(get(path + "/download")).andExpect(status().isOk());
+        jdbc.sql("UPDATE source_revisions SET display_allowed=false WHERE id=?").param(revision).update();
+        mvc.perform(get(path + "/image")).andExpect(status().isNotFound());
+        mvc.perform(get(path + "/download")).andExpect(status().isNotFound());
+    }
 }
-
