@@ -15,7 +15,7 @@ The three illustrations are original development fixtures. They are labeled on t
 
 ## Verify
 
-Run `npm run build` to type-check and build the production assets. For the end-to-end tests, seed a dedicated database with only the development manifest, start the API and make it available through the Vite proxy. Run `npx playwright install chromium`, then `npm run test:e2e`. Set AFTERIMAGE_BROWSER_CHANNEL to msedge to use an installed Edge browser. The suite exercises desktop and mobile Chromium viewports against the database-backed API, including back and forward navigation, fixture attribution, failure recovery, and keyboard access to the skip link.
+Run `npm run build` to type-check and build the production assets. Playwright serves this build on port 15173. Rebuild after edits. Prefer the [isolated runner](rotation.md#regression-tests). For manual end-to-end tests, seed a dedicated database with only the development manifest, start the API and make it available through the Vite proxy. Run `npx playwright install chromium`, then `npm run test:e2e`. Set AFTERIMAGE_BROWSER_CHANNEL to msedge to use an installed Edge browser. The suite exercises desktop and mobile Chromium viewports against the database-backed API, including back and forward navigation, fixture attribution, failure recovery, and keyboard access to the skip link.
 
 The development and preview servers provide SPA fallback and the local API proxy. Production hosting must serve index.html for frontend routes and forward /api to Spring. Vite’s preview server is intended for local verification.
 

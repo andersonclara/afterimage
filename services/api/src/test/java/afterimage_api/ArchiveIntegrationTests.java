@@ -19,15 +19,26 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {
         "spring.datasource.url=${AFTERIMAGE_TEST_JDBC_URL}",
         "spring.datasource.username=${AFTERIMAGE_TEST_DB_USER:afterimage}",
-        "spring.datasource.password=${AFTERIMAGE_TEST_DB_PASSWORD:}",
+        "spring.datasource.password=${AFTERIMAGE_TEST_DB_PASSWORD}",
+        "spring.main.web-application-type=servlet",
+        "afterimage.import.manifest=../../data/manifests/development.json",
         "afterimage.archive.show-fixtures=true",
         "afterimage.authoring.token=integration-test-token"
 })
 @AutoConfigureMockMvc
-@ActiveProfiles("local-authoring")
+@ActiveProfiles({"local-authoring", "archive-import"})
 class ArchiveIntegrationTests {
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;
+
+    @Test
+    void reimportKeepsSearchResultsUnique(@Autowired afterimage_api.archive.ArchiveImport importer)
+            throws Exception {
+        importer.run(null);
+        mvc.perform(get("/api/looks").param("q", "Ink Study"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.items[0].image.rightsStatus").value("development-fixture"));
+    }
 
     @Test
     void browseImportedLooksWithIntersectingFiltersAndStablePagination() throws Exception {
@@ -51,6 +62,7 @@ class ArchiveIntegrationTests {
     @Test
     void returnLookAttributionCollectionAndImage() throws Exception {
         long id = jdbc.sql("SELECT id FROM looks WHERE source_key = 'fixture:look-ink'").query(Long.class).single();
+        mvc.perform(get("/api/looks/{id}/similar", id)).andExpect(status().isNotFound());
         long image = jdbc.sql("SELECT image_asset_id FROM looks WHERE id=:id").param("id", id).query(Long.class).single();
         long collection = jdbc.sql("SELECT collection_id FROM looks WHERE id=:id").param("id", id).query(Long.class).single();
         mvc.perform(get("/api/looks/{id}", id)).andExpect(status().isOk())
