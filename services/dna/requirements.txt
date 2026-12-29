@@ -1,0 +1,5 @@
+-r search.txt
+pillow==11.3.0
+psycopg[binary]==3.2.9
+transformers==4.52.4
+torch==2.7.1

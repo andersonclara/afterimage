@@ -1,0 +1,32 @@
+import hashlib
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase, mock
+import numpy as np
+from fastapi.testclient import TestClient
+import app
+from index_archive import build, version
+
+
+class IndexTest(TestCase):
+    def test_round_trip_and_stale_image(self):
+        # Numeric test inputs only. Never inserted into the archive.
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "test.npz"
+            rows = [(i, hashlib.sha256(bytes([i])).hexdigest(), bytes([i])) for i in (1, 2)]
+            build(rows, lambda content: np.ones(512), path)
+            with mock.patch.object(app, "INDEX", path), TestClient(app.app) as client:
+                self.assertEqual(client.get("/similar/1?sha256=stale").status_code, 404)
+                response = client.get("/similar/1", params={"sha256": rows[0][1]}).json()
+                self.assertEqual(response["version"], version())
+                self.assertEqual([hit["id"] for hit in response["matches"]], [2])
+            with mock.patch.object(app, "INDEX", path), mock.patch.object(app, "version", return_value="different"):
+                with self.assertRaises(ValueError), TestClient(app.app):
+                    pass
+
+    def test_empty(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "test.npz"
+            build([], None, path)
+            with mock.patch.object(app, "INDEX", path), TestClient(app.app) as client:
+                self.assertEqual(client.get("/similar/1?sha256=missing").status_code, 404)
