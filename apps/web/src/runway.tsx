@@ -1,3 +1,4 @@
+import { Scanner } from './scanner';
 import { Terminal } from './terminal';
 import { EvidenceBar, PlateImage, type ObservationGroup } from './foundation';
 import { dimensions, instrument, taxonomyVersion } from './instruments';
@@ -24,7 +25,7 @@ type Catalog = {
   facets: Record<string,string[]>; pictureCount: number; runwayCount: number;
   candidates: { key: number; dimension: string; label: string; model: string }[];
 };
-type Match = { picture: Picture; score: number };
+export type Match = { picture: Picture; score: number };
 const path = (p: Picture) => p.key < 0 ? '/garments/' + -p.key : '/looks/' + p.key;
 const season = (e: Edition) => e.season === 'other' ? String(e.year) : seasons[e.season] + ' ' + e.year;
 const distinct = (values: string[]) => [...new Set(values.filter(Boolean))].sort();
@@ -204,6 +205,7 @@ function EditionPage({ c, item: e }: { c: Catalog; item: Edition }) {
 
 function Studio({ c, preview = false }: { c: Catalog; preview?: boolean }) {
   const [params, set] = useSearchParams();
+  const [uploadId, nextUpload] = useState(0);
   const [file, setFile] = useState<File>();
   const [url, setUrl] = useState('');
   const [results, show] = useState<Match[]>();
@@ -250,7 +252,7 @@ function Studio({ c, preview = false }: { c: Catalog; preview?: boolean }) {
         {file && <option value="">Your upload</option>}
         {[...live(c),...c.pictures.filter(p => p.key<0)].map(p => <option key={p.key} value={p.key}>{p.dateLabel} · {p.title}</option>)}
       </select></label>
-      <label>Upload a reference<input type="file" accept="image/jpeg,image/png" onChange={e => { setFile(e.target.files?.[0]); filter('All'); }} /></label>
+      <label>Upload a reference<input type="file" accept="image/jpeg,image/png" onChange={e => { setFile(e.target.files?.[0]); e.target.value=''; nextUpload(n=>n+1); filter('All'); }} /></label>
       <label>Compare with<select value={scope} onChange={e => filter(e.target.value)}>
         {['All','Runway','Historical',...(!file ? ['Other credited creator','Other collection'] : [])].map(x => <option key={x}>{x}</option>)}
       </select></label>
@@ -263,6 +265,8 @@ function Studio({ c, preview = false }: { c: Catalog; preview?: boolean }) {
       <label>Decade overlap<select value={decade} onChange={e => period(e.target.value)}><option value="">All</option>
         {decades.map(d => <option key={d} value={d}>{d}s</option>)}</select></label>
     </div>}
+    {!preview && file && url && <Scanner key={uploadId} file={file} url={url} ready={!!results} clear={()=>{setFile(undefined);nextUpload(n=>n+1);}} />}
+    {file && <h2>Whole-image search</h2>}
     <div className="comparisons">
       {(query || file) && <figure className="query-plate">
         <img src={file ? url : query?.image} alt={file ? 'Uploaded reference' : query?.title} />
