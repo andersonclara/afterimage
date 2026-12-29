@@ -1,3 +1,4 @@
+import {Analyst} from './analyst';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useApi } from './api';
@@ -120,6 +121,9 @@ export function Terminal({facets}:{facets:Facets}) {
       data.models?.length>1 ? <p>Mixed classifier versions. Narrow the sample.</p> : <>
       <div className="readout"><b>{year}</b><strong>{format(line[index])}</strong>
         <span>{row?.matches??0} matches / {row?.analyzed??0} classified · {row?.eligible??0} photos · {row?.collections??0} {row?.collections===1?'collection':'collections'}</span></div>
+      <Analyst context={{...scope,year:String(year),dimension:entry.dimension,label:entry.label,
+        ...(second||otherHouse?{dimension2:(second??entry).dimension,label2:(second??entry).label,...(otherHouse?{[comparisonField+'2']:otherHouse}:{})}:{})}}
+        prompt={second||otherHouse?'Compare these chart observations':'What does this sample show?'}/>
       <div className="plot" onPointerMove={e=>{
         if(e.pointerType==='touch') return;
         const box=e.currentTarget.getBoundingClientRect();

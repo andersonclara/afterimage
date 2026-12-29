@@ -196,7 +196,100 @@ public class IntelligenceController {
     record Trait(String dimension,String label,String state) {}
     record Region<T>(String name,String mask,Double score,List<String> colors,List<Trait> attributes,List<T> matches) {}
     record Scan(String parser,List<Region<SimilarityController.Hit>> views) {}
-    record Report(String parser,List<Region<Match>> views) {}
+    record Report(String parser,List<Region<Match>> views,String study) {}
+    record Study(long expires,List<Region<Match>> views) {}
+    private final Map<String,Study> studies=new java.util.LinkedHashMap<>();
+
+    private synchronized String remember(List<Region<Match>> views) {
+        studies.values().removeIf(v->v.expires()<System.nanoTime());
+        if(studies.size()>=32) studies.remove(studies.keySet().iterator().next());
+        var id=java.util.UUID.randomUUID().toString();
+        var safe=views.stream().map(v->new Region<>(v.name(),null,null,List.of(),v.attributes(),v.matches())).toList();
+        studies.put(id,new Study(System.nanoTime()+300_000_000_000L,safe));
+        java.util.concurrent.CompletableFuture.delayedExecutor(5,java.util.concurrent.TimeUnit.MINUTES)
+            .execute(()->forget(Map.of("study",id)));
+        return id;
+    }
+
+    @PostMapping("/analyst/clear")
+    public synchronized void forget(@RequestBody Map<String,String> input) {
+        studies.remove(input.get("study"));
+    }
+
+    record Fact(String kind,String text,String source) {}
+    private List<Fact> evidence(Map<String,String> input) {
+        List<Fact> facts=new java.util.ArrayList<>();
+        if(input.containsKey("study")){
+            Study study;
+            synchronized(this){study=studies.get(input.get("study"));}
+            int index=number(input,"view",0,5);
+            if(study==null || study.expires()<System.nanoTime() || index>=study.views().size()) return facts;
+            var view=study.views().get(index);
+            for(var trait:view.attributes()) if("candidate".equals(trait.state()))
+                facts.add(new Fact("prediction",view.name()+" / "+trait.dimension()+" candidate "+trait.label(),"#outfit"));
+            for(boolean museum:new boolean[]{true,false}){
+                view.matches().stream().filter(m->(m.picture().key()<0)==museum).limit(2).forEach(m->{
+                    Picture p=m.picture();
+                    if(db.sql("SELECT count(*) FROM dna_pictures WHERE key=? AND digest=?")
+                        .params(p.key(),p.digest()).query(Long.class).single()!=1) return;
+                    facts.add(new Fact("similarity",p.title()+", "+p.creator()+", "+p.dateLabel()+
+                        " (record "+p.key()+", cosine "+String.format(java.util.Locale.ROOT,"%.3f",m.score())+")",
+                        museum?"/garments/"+(-p.key()):"/looks/"+p.key()));
+                });
+            }
+        } else if(input.containsKey("collection")){
+            db.sql("SELECT * FROM edition_index WHERE id=?").param(number(input,"collection",0,Integer.MAX_VALUE))
+                .query((rs,i)->new Fact("record",rs.getString("house")+", "+rs.getString("season")+" "+rs.getInt("year")+
+                    ", collection "+rs.getLong("id")+
+                    (rs.getString("designer")==null?"":", credited designer "+rs.getString("designer"))+
+                    (rs.getString("director")==null?"":", director "+rs.getString("director"))+
+                    (rs.getString("show_date")!=null?", show date "+rs.getString("show_date"):
+                    rs.getString("scheduled")==null?"":", scheduled only "+rs.getString("scheduled")),
+                    "/collections/"+rs.getLong("id"))).optional().ifPresent(facts::add);
+        } else {
+            int year=number(input,"year",0,9999);
+            for(String suffix:List.of("","2")){
+                String label=input.get("label"+suffix),dim=input.get("dimension"+suffix);
+                if(label==null || dim==null) continue;
+                if(!db.sql("SELECT EXISTS(SELECT 1 FROM current_predictions WHERE dimension=? AND label=? AND confidence='candidate')")
+                    .params(dim,label).query(Boolean.class).single()) continue;
+                var args=new java.util.HashMap<String,String>();
+                args.put("dimension",dim);args.put("label",label);args.put("start",""+year);args.put("end",""+year);
+                var scope=new java.util.ArrayList<String>();
+                for(String field:List.of("house","designer","week","kind","season")){
+                    String value=input.getOrDefault(field+suffix,input.getOrDefault(field,""));
+                    if(!value.isBlank()){args.put(field,value);scope.add(value);}
+                }
+                var result=trends(args);
+                if(((List<?>)result.get("models")).size()!=1)continue;
+                for(Object raw:(List<?>)result.get("rows")){
+                    Trend t=(Trend)raw;
+                    if(t.analyzed()==0)continue;
+                    facts.add(new Fact("observation",year+" "+String.join(" / ",scope)+" "+dim+" "+label+
+                        " matched "+t.matches()+" of "+t.analyzed()+" classified photographs ("+t.eligible()+" eligible)",
+                        "/trends?symbol="+dim.toUpperCase(java.util.Locale.ROOT)+"."+label.replace(" ","_").toUpperCase(java.util.Locale.ROOT)));
+                }
+            }
+        }
+        return facts;
+    }
+
+    private final java.util.concurrent.Semaphore analystSlot=new java.util.concurrent.Semaphore(1);
+    @PostMapping("/analyst")
+    public ResponseEntity<?> analyst(@RequestBody Map<String,String> input) {
+        if(input.size()>24 || input.values().stream().anyMatch(v->v==null||v.length()>320)
+            ||input.getOrDefault("question","").isBlank())throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        if(!analystSlot.tryAcquire())throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS);
+        try {
+            var facts=evidence(input);
+            if(facts.isEmpty())return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Map.of("status","insufficient","claims",List.of()));
+            var response=client.post().uri("/analyst").body(Map.of("question",input.get("question"),
+                "private",input.containsKey("study"),"facts",facts)).retrieve().body(Map.class);
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(response);
+        } catch(HttpClientErrorException e){throw new ResponseStatusException(e.getStatusCode());}
+        catch(RestClientException e){throw unavailable();}
+        finally {analystSlot.release();}
+    }
 
     @PostMapping(value="/dna/scan",consumes={"image/jpeg","image/png"})
     public ResponseEntity<Report> scan(HttpServletRequest request) throws IOException {
@@ -217,7 +310,7 @@ public class IntelligenceController {
             var views=report.views().stream().map(v->new Region<>(v.name(),v.mask(),v.score(),v.colors(),v.attributes(),
                 v.matches().stream().limit(12).filter(h->live.containsKey(h.id()) && live.get(h.id()).digest().equals(h.sha256()))
                     .map(h->new Match(live.get(h.id()),h.score())).toList())).toList();
-            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Report(report.parser(),views));
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Report(report.parser(),views,remember(views)));
         } catch (HttpClientErrorException error) {
             throw new ResponseStatusException(error.getStatusCode());
         } catch (RestClientException error) { throw unavailable(); }

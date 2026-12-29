@@ -1,3 +1,4 @@
+import {Analyst} from './analyst';
 import {useEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import type {Match} from './runway';
@@ -7,7 +8,7 @@ import './scanner.css';
 
 type Trait={dimension:string;label:string|null;state:'unknown'|'uncertain'|'candidate'};
 type View={name:string;mask:string|null;score:number|null;colors:string[];attributes:Trait[];matches:Match[]};
-type Scan={parser:string|null;views:View[]};
+type Scan={study?:string;parser:string|null;views:View[]};
 const overlay=(v:View)=>'data:image/png;base64,'+v.mask;
 const route=(p:Match['picture'])=>p.key<0?'/garments/'+(-p.key):'/looks/'+p.key;
 const candidates=(v:View)=>v.attributes.filter(a=>a.state==='candidate'&&a.label);
@@ -81,6 +82,10 @@ export function Scanner({file,url,ready,clear}:{file:File;url:string;ready:boole
   const [position,scrub]=useState(0);
   const [opacity,opacityTo]=useState(38);
   const request=useRef<AbortController|null>(null);
+  useEffect(()=>()=>{
+    if(report?.study)void fetch('/api/analyst/clear',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({study:report.study}),keepalive:true}).catch(()=>{});
+  },[report?.study]);
   const map=useRef<HTMLCanvasElement[]>([]);
   useEffect(()=>()=>request.current?.abort(),[]);
   async function start(){
@@ -111,7 +116,7 @@ export function Scanner({file,url,ready,clear}:{file:File;url:string;ready:boole
   const timeline=v?.matches.slice().sort((a,b)=>(a.picture.firstYear??9999)-(b.picture.firstYear??9999))??[];
   const selected=timeline[position];
   const active=hover??index;
-  return <section className="scanner" aria-label="Outfit scanner">
+  return <section id="outfit" className="scanner" aria-label="Outfit scanner">
     <div className="dna-bar"><span>AFTERIMAGE / Private study</span><button onClick={clear}>Clear upload ×</button></div>
     <div className="dna-grid">
       <div className="dna-stage">
@@ -145,7 +150,8 @@ export function Scanner({file,url,ready,clear}:{file:File;url:string;ready:boole
         {error&&<p role="alert">{error}</p>}
       </div>
     </div>
-    {v&&<><div className="dna-story"><small>02 / Visual echoes</small><h2>{reading(v)}</h2>
+    {v&&<><div className="dna-story">
+      {report?.study&&<Analyst context={{study:report.study,view:String(index)}} prompt="Interpret this selection and its historical visual matches."/>}<small>02 / Visual echoes</small><h2>{reading(v)}</h2>
       <div className="dna-tabs">{[true,false].map(run=>{
         const m=v.matches.find(x=>run?x.picture.key>0:x.picture.key<0);
         return m&&<button key={m.picture.key} onClick={()=>scrub(timeline.indexOf(m))}>Inspect nearest {run?'runway':'museum'} match</button>;

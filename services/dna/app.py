@@ -149,3 +149,11 @@ def analyze(content: bytes = Body(media_type="application/octet-stream")):
         return scan(image,upload_encoder(),match)
     finally:
         lock.release()
+
+
+from analyst import Request as ResearchRequest, answer
+
+
+@app.post("/analyst")
+def research(request: ResearchRequest):
+    return answer(request)

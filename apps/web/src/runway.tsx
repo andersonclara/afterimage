@@ -1,3 +1,4 @@
+import {Analyst} from './analyst';
 import { Scanner } from './scanner';
 import { Terminal } from './terminal';
 import { EvidenceBar, PlateImage, type ObservationGroup } from './foundation';
@@ -197,6 +198,7 @@ function EditionPage({ c, item: e }: { c: Catalog; item: Edition }) {
     </dl>
     <div className="editor-links"><Link to={'/archive?house='+encodeURIComponent(e.house)}>All records for {e.house} ↗</Link>
       {images.length > 0 && <Link to={'/dna?key='+images[0].key}>Compare the images ↗</Link>}</div>
+    <Analyst context={{collection:String(e.id)}} prompt="What credits and dates are documented for this collection?"/>
     {images.length ? <><Plates items={images} /><Pager name="picturePage" total={c.pictureCount} size={24} /><Analysis c={c} fixed={e.id} /></> :
       <p className="note">Metadata only. Runway photographs have not been cleared for this archive. See the original coverage above.</p>}
     {!!related.length && <section className="spread"><h2>Related collections</h2><Rows items={related.slice(0,5)} /></section>}

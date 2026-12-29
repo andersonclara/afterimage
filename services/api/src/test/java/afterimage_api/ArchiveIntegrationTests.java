@@ -171,4 +171,12 @@ class ArchiveIntegrationTests {
         mvc.perform(post("/api/dna/scan").contentType(MediaType.IMAGE_JPEG).content(new byte[] {1}))
                 .andExpect(status().isServiceUnavailable());
     }
+
+    @Test
+    void analystRejectsForgedScanContext() throws Exception {
+        mvc.perform(post("/api/analyst").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"question\":\"Explain\",\"study\":\"forged\",\"matches\":\"fake\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("insufficient"))
+                .andExpect(jsonPath("$.claims").isEmpty());
+    }
 }
