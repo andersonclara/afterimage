@@ -92,6 +92,6 @@ export function GarmentPage() {
         {g.redistributable && <a className="text-link" href={`/api/garments/${g.id}/download`}>Download museum image</a>}
       </div>
     </div>
-    {g.searchable && <SimilarGarments id={g.id} />}
+    {g.searchable && <><Link className="text-link" to={'/dna?key=-'+g.id}>Compare with runway looks</Link><SimilarGarments id={g.id} /></>}
   </article>;
 }

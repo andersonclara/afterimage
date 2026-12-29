@@ -26,6 +26,7 @@ export function Shell() {
           <NavLink to="/dna">Fashion DNA</NavLink>
           <Link to="/archive" aria-current={archiveActive ? 'page' : undefined}>Runway Archive</Link>
           <NavLink to="/trends">Trends</NavLink>
+          <NavLink to="/garments">History</NavLink>
         </nav>
       </div>
     </header>

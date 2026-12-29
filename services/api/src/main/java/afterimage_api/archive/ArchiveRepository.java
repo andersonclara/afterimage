@@ -27,7 +27,7 @@ public class ArchiveRepository {
     private static final String LOOKS = """
         FROM looks l JOIN collections c ON c.id = l.collection_id JOIN designers d ON d.id = c.designer_id
         JOIN image_assets i ON i.id = l.image_asset_id JOIN image_blobs b ON b.sha256 = i.sha256
-        WHERE ((i.rights_status = 'approved' AND NOT c.development_fixture)
+        WHERE ((EXISTS (SELECT 1 FROM runway_access ra WHERE ra.id=l.id))
            OR (i.rights_status = 'development-fixture' AND c.development_fixture AND :fixtures))
         """;
     private static final String LOOK_COLUMNS = COLLECTION_COLUMNS + """
@@ -106,8 +106,8 @@ public class ArchiveRepository {
     }
 
     java.util.Optional<String> approvedDigest(long id) {
-        return jdbc.sql("SELECT b.sha256 " + LOOKS + " AND l.id = :id")
-                .param("fixtures", false).param("id", id).query(String.class).optional();
+        return jdbc.sql("SELECT sha256 FROM runway_access WHERE searchable AND id = :id")
+                .param("id", id).query(String.class).optional();
     }
 
     ImageContent image(long id) {

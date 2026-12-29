@@ -85,10 +85,13 @@ export function AboutPage() {
     <p className="lede">AFTERIMAGE is a fashion archive and research workspace for studying looks, collections, and the details they share.</p>
     <h2>Archive and provenance</h2>
     <p>Each look links to its collection and includes source, credit, license, and reviewed attributes where available. The Spring API reads the catalog from PostgreSQL and serves images with recorded rights.</p>
+    <h2>Runway coverage</h2>
+    <p>House pages and fashion week calendars document collections even when photography is unavailable. Scheduled dates may differ from actual show dates. Collection years refer to the season. The Accra runway photographs are by Kwaku Berko, released under <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>. Individual student designers are not identified in those photographs.</p>
+    <p><Link to="/garments">The historical archive</Link> uses attributed Metropolitan Museum of Art Open Access records. Museum objects are kept separate from runway seasons.</p>
     <h2>Development dataset</h2>
     <p>Records labeled “Development fixture” use original synthetic garment illustrations. Their season labels and years are test values. The illustrations support interface and data testing and represent no historical runway shows.</p>
     <h2>Research tools</h2>
-    <p>Fashion DNA and Trend Intelligence are planned milestones. The archive currently supports browsing and filtering by catalog metadata and reviewed attributes.</p>
+    <p>Fashion DNA compares whole images with CLIP. Lighting, poses and staging can dominate scores. Trend Intelligence counts top prompt matches in the photographed sample. These are predictions, not verified garment attributes or evidence of designer influence.</p>
     <a className="text-link" href="https://github.com/andersonclara/afterimage">Project repository <span aria-hidden="true">↗</span></a>
   </article>;
 }

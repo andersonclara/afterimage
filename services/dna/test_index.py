@@ -31,6 +31,10 @@ class IndexTest(TestCase):
                     for i in (-2, -1, 1, 2)]
             build(rows, lambda content: np.ones(512), path)
             with mock.patch.object(app, "INDEX", path), TestClient(app.app) as client:
+                response = client.get("/compare/-2", params={"sha256": rows[0][1]})
+                self.assertEqual(len(response.json()["matches"]), 4)
+                self.assertEqual(client.post("/compare", content=b"bad", headers={
+                    "Content-Type": "application/octet-stream"}).status_code, 400)
                 for i, digest, _ in rows:
                     response = client.get(f"/similar/{i}", params={"sha256": digest}).json()
                     self.assertEqual([hit["id"] for hit in response["matches"]],

@@ -12,11 +12,8 @@ MODEL = "openai/clip-vit-base-patch32"
 REVISION = os.getenv("CLIP_REVISION", "3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268")
 INDEX = Path(os.getenv("DNA_INDEX", "archive.npz"))
 SQL = """
-SELECT l.id, b.sha256, b.content
-FROM looks l JOIN collections c ON c.id = l.collection_id
-JOIN image_assets i ON i.id = l.image_asset_id
-JOIN image_blobs b ON b.sha256 = i.sha256
-WHERE NOT c.development_fixture AND i.rights_status = 'approved'
+SELECT a.id, b.sha256, b.content
+FROM runway_access a JOIN image_blobs b ON b.sha256=a.sha256 WHERE a.searchable
 UNION ALL
 SELECT -g.id, b.sha256, b.content
 FROM visible_garments g JOIN image_blobs b ON b.sha256=g.digest

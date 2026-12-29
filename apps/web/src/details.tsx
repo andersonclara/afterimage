@@ -137,7 +137,7 @@ export function LookPage() {
         </section>
       </div>
     </div>
-    {!data.collection.developmentFixture && data.image.rightsStatus === 'approved' && <SimilarLooks id={data.id} />}
+    {!data.collection.developmentFixture && data.image.rightsStatus === 'approved' && <><Link className="text-link" to={'/dna?key='+data.id}>Compare across decades</Link><SimilarLooks id={data.id} /></>}
   </article>;
 }
 
