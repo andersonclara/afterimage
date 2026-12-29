@@ -23,7 +23,7 @@ export function DnaPanel() {
   return <section className="tool-panel">
     <div>
       <h2>Visual search</h2>
-      <p>Image similarity search is in development. Explore the archive’s reviewed garment attributes while the model and index are being built.</p>
+      <p>Open an approved look to find visually similar images when the index is available. Development fixtures are excluded.</p>
     </div>
     <div className="tool-fields">
       {looks.result.status === 'loading' && <Loading label="Loading reviewed attributes" />}

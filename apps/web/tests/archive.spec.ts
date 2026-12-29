@@ -78,7 +78,7 @@ test('switch between all three research tools and follow live archive data', asy
   await expect(page.getByRole('heading', { name: '2 looks' })).toBeVisible();
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Fashion DNA' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Fashion DNA' })).toBeVisible();
-  await expect(page.getByText(/Image similarity search is in development/)).toBeVisible();
+  await expect(page.getByText(/Development fixtures are excluded/)).toBeVisible();
   await page.getByRole('combobox', { name: 'Attribute from recent looks' }).selectOption('color:ink');
   await page.getByRole('link', { name: 'Explore matching looks' }).click();
   await expect(page.getByRole('heading', { name: '1 look' })).toBeVisible();

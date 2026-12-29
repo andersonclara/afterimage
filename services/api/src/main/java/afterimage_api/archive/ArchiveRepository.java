@@ -105,6 +105,11 @@ public class ArchiveRepository {
         return withTags(rows).getFirst();
     }
 
+    java.util.Optional<String> approvedDigest(long id) {
+        return jdbc.sql("SELECT b.sha256 " + LOOKS + " AND l.id = :id")
+                .param("fixtures", false).param("id", id).query(String.class).optional();
+    }
+
     ImageContent image(long id) {
         return jdbc.sql("SELECT b.media_type, b.content " + LOOKS + " AND i.id = :id LIMIT 1")
                 .param("id", id).param("fixtures", fixtures)

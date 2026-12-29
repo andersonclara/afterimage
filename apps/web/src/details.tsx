@@ -83,6 +83,19 @@ export function CollectionPage() {
   </article>;
 }
 
+function SimilarLooks({ id }: { id: number }) {
+  const { result, retry } = useApi<{ version: string; items: Look[] }>(`/api/looks/${id}/similar`);
+  return <section className="editorial-section">
+    <h2>Fashion DNA ? Visually similar looks</h2>
+    {result.status === 'loading' && <Loading label="Finding similar looks" />}
+    {result.status === 'error' && (result.error.status === 404
+      ? <p>This image has not been indexed yet.</p>
+      : <ErrorPanel message="Visual search is unavailable." action={<button className="button secondary" onClick={retry}>Retry</button>} />)}
+    {result.status === 'ready' && (result.data.items.length
+      ? <LookGrid looks={result.data.items} /> : <p>No other approved matches are available.</p>)}
+  </section>;
+}
+
 export function LookPage() {
   const { id } = useParams();
   const look = useApi<Look>('/api/looks/' + encodeURIComponent(id ?? ''));
@@ -124,6 +137,7 @@ export function LookPage() {
         </section>
       </div>
     </div>
+    {!data.collection.developmentFixture && data.image.rightsStatus === 'approved' && <SimilarLooks id={data.id} />}
   </article>;
 }
 
