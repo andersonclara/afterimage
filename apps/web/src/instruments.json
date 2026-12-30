@@ -1,5 +1,5 @@
 {
-  "version": "1.1",
+  "version": "1.2",
   "dimensions": {
     "silhouette": [
       "fitted",
@@ -61,6 +61,60 @@
       "romantic",
       "avant-garde",
       "sporty"
+    ],
+    "garment": [
+      "blazer",
+      "coat",
+      "jacket",
+      "blouse",
+      "jumpsuit",
+      "shorts",
+      "boots",
+      "gown"
+    ],
+    "shape": [
+      "A-line",
+      "mermaid",
+      "balloon",
+      "empire waist",
+      "column"
+    ],
+    "motif": [
+      "polka dot",
+      "geometric",
+      "paisley",
+      "tartan"
+    ],
+    "surface": [
+      "sheer",
+      "knit-like",
+      "metallic",
+      "suede-like"
+    ],
+    "detail": [
+      "cutout",
+      "asymmetric hem",
+      "puffed sleeves",
+      "ruffles",
+      "corset bodice"
+    ],
+    "embellishment": [
+      "sequins",
+      "beadwork",
+      "fringe",
+      "embroidery"
+    ],
+    "accessory": [
+      "necklace",
+      "gloves",
+      "earrings",
+      "headpiece"
+    ],
+    "styling": [
+      "bohemian",
+      "gothic",
+      "utilitarian",
+      "preppy"
     ]
   }
 }

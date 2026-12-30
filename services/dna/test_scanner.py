@@ -43,6 +43,11 @@ class ScannerTests(unittest.TestCase):
         self.assertEqual(len(result['views']),1)
         self.assertIsNone(result['views'][0]['mask'])
 
+    def test_independent_labels(self):
+        from scanner import multilabel
+        self.assertIsNone(multilabel('accessory',np.zeros(8)))
+        self.assertEqual(multilabel('accessory',np.array([.28,.1,.23,.15,.2,.2,.12,.10])), 'necklace, gloves')
+
     def test_leads_are_not_decisions(self):
         kind,priority,year,_=classify(dict(title='Prada runway 2023 backstage'))
         self.assertEqual((kind,priority,year),('context',True,2023))

@@ -20,11 +20,69 @@ EXTRA = {'pattern':['solid color','striped','floral','checked','animal print'],
          'aesthetic':['minimalist','romantic','avant-garde','sporty']}
 
 
-def decode(data):
-    if len(data)>4_000_000 or not data.startswith((b'\xff\xd8\xff', b'\x89PNG\r\n\x1a\n')):
+MULTI = {
+  "garment": [
+    "blazer",
+    "coat",
+    "jacket",
+    "blouse",
+    "jumpsuit",
+    "shorts",
+    "boots",
+    "gown"
+  ],
+  "shape": [
+    "A-line",
+    "mermaid",
+    "balloon",
+    "empire waist",
+    "column"
+  ],
+  "motif": [
+    "polka dot",
+    "geometric",
+    "paisley",
+    "tartan"
+  ],
+  "surface": [
+    "sheer",
+    "knit-like",
+    "metallic",
+    "suede-like"
+  ],
+  "detail": [
+    "cutout",
+    "asymmetric hem",
+    "puffed sleeves",
+    "ruffles",
+    "corset bodice"
+  ],
+  "embellishment": [
+    "sequins",
+    "beadwork",
+    "fringe",
+    "embroidery"
+  ],
+  "accessory": [
+    "necklace",
+    "gloves",
+    "earrings",
+    "headpiece"
+  ],
+  "styling": [
+    "bohemian",
+    "gothic",
+    "utilitarian",
+    "preppy"
+  ]
+}
+
+
+def decode(data,archive=False):
+    if (not archive and len(data)>4_000_000) or not data.startswith((b'\xff\xd8\xff', b'\x89PNG\r\n\x1a\n')):
         raise ValueError('Expected JPEG or PNG')
     with Image.open(io.BytesIO(data)) as im:
-        if im.format not in ('JPEG','PNG') or im.width * im.height > 12_000_000 or getattr(im,'is_animated',False):
+        if im.format not in ('JPEG','PNG') or im.width * im.height > (40_000_000 if archive else 12_000_000) or getattr(im,'is_animated',False):
             raise ValueError('Unsupported image')
         rgb = ImageOps.exif_transpose(im).convert('RGB')
         rgb.info.clear()
@@ -97,13 +155,28 @@ def prompts():
     tokenizer=CLIPTokenizer.from_pretrained(MODEL,revision=REVISION,local_files_only=True)
     model=CLIPTextModelWithProjection.from_pretrained(MODEL,revision=REVISION,local_files_only=True,use_safetensors=False).eval()
     with torch.inference_mode():
-        return {k:normalize(model(**tokenizer([f'a photograph of a {w} garment' for w in words],
+        matrices={k:normalize(model(**tokenizer([f'a photograph of a {w} garment' for w in words],
                       return_tensors='pt',padding=True)).text_embeds.numpy()) for k,words in vocab.items()}
+        for dim,words in MULTI.items():
+            texts=[f'a photograph of an outfit {prefix} {word}' for word in words for prefix in ('featuring','without')]
+            matrices[dim]=normalize(model(**tokenizer(texts,return_tensors='pt',padding=True)).text_embeds.numpy())
+        return matrices
+
+
+def multilabel(dim,scores):
+    # Independent paired prompt contrasts are exploratory. No softmax probabilities.
+    pairs=scores.reshape(-1,2)
+    hits=[(yes-no,w) for w,(yes,no) in zip(MULTI[dim],pairs) if yes>=.20 and yes-no>=.025]
+    return ', '.join(w for _,w in sorted(hits,reverse=True)[:3]) or None
 
 
 def attributes(vector):
     result=[]
     for dim,matrix in prompts().items():
+        if dim in MULTI:
+            label=multilabel(dim,matrix @ vector)
+            result.append(dict(dimension=dim,label=label,state='uncertain' if label else 'unknown'))
+            continue
         i,_,state=classify(matrix @ vector)
         result.append(dict(dimension=dim,label=(PROMPTS|EXTRA)[dim][i] if state!='unknown' else None,state=state))
     return result
@@ -120,6 +193,8 @@ def scan(image,encode,match):
         overlay=Image.new('RGBA',image.size,(165,201,184,255))
         overlay.putalpha(alpha)
         encoded=None if score is None else base64.b64encode(png(overlay)).decode()
+        from garment_index import SPACE
         views.append(dict(name=name,mask=encoded,score=score,colors=palette(image,mask),
+                          space=SPACE,vector=vector.tolist() if score is not None else None,
                           attributes=attributes(vector),matches=match(vector)))
     return dict(parser=REV if available else None,views=views)
