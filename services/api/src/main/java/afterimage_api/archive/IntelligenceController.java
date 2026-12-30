@@ -177,6 +177,18 @@ public class IntelligenceController {
         return Map.of("rows",rows.stream().limit(30).toList(),"more",rows.size()>30,"labels",labels,"pictures",photos,"models",models);
     }
 
+    @GetMapping("/signals/coverage")
+    public Map<String,Object> coverage(@RequestParam String dimension,@RequestParam String label){
+        var periods=db.sql("""
+            SELECT entry FROM (
+              SELECT observations FROM signal_snapshots WHERE signal='runway-photo-share'
+              AND instrument=? ORDER BY created_at DESC LIMIT 1
+            ) s CROSS JOIN LATERAL jsonb_array_elements(s.observations) entry
+            WHERE (entry->>'sample')::int>=30 AND (entry->>'independent')::int>=5
+            AND entry->>'value' IS NOT NULL""").param(dimension+"."+label).query(String.class).list();
+        return Map.of("eligibleSeasons",periods.size(),"minimumConsecutive",20,"published",false);
+    }
+
     @GetMapping("/dna/{key}")
     public ResponseEntity<List<Match>> compare(@PathVariable long key,@RequestParam Map<String,String> input) {
         Picture query=db.sql("SELECT * FROM dna_pictures WHERE key=?").param(key)
@@ -195,8 +207,25 @@ public class IntelligenceController {
 
     record Trait(String dimension,String label,String state) {}
     record Region<T>(String name,String mask,Double score,List<String> colors,List<Trait> attributes,List<T> matches) {}
-    record Scan(String parser,List<Region<SimilarityController.Hit>> views) {}
-    record Report(String parser,List<Region<Match>> views,String study) {}
+    record RawRegion(String name,String mask,Double score,List<String> colors,List<Trait> attributes,
+        List<SimilarityController.Hit> matches,String space,List<Double> vector) {}
+    record Scan(String parser,List<RawRegion> views) {}
+    private List<Match> garmentMatches(RawRegion region) {
+        if(region.vector()==null || region.vector().size()!=512 || region.space()==null)return List.of();
+        String query=region.vector().stream().map(Object::toString).collect(Collectors.joining(","));
+        var hits=db.sql("""
+            SELECT r.key,r.digest,(SELECT sum(x*y) FROM unnest(r.embedding,string_to_array(:vec,',')::real[]) AS u(x,y)) AS cosine
+            FROM active_regions r WHERE r.space=:space AND r.category=:category
+            ORDER BY cosine DESC,r.key LIMIT 12""").param("vec",query).param("space",region.space())
+            .param("category",region.name()).query((rs,n)->new SimilarityController.Hit(rs.getLong(1),rs.getString(2),rs.getDouble(3))).list();
+        if(hits.isEmpty())return List.of();
+        var pics=db.sql("SELECT * FROM derivative_inputs WHERE key IN (:ids)")
+            .param("ids",hits.stream().map(SimilarityController.Hit::id).toList()).query(Picture.class)
+            .list().stream().collect(Collectors.toMap(Picture::key,Function.identity()));
+        return hits.stream().filter(h->pics.containsKey(h.id()) && pics.get(h.id()).digest().equals(h.sha256()))
+            .map(h->new Match(pics.get(h.id()),h.score())).toList();
+    }
+    record Report(String parser,List<Region<Match>> views,String study,List<List<Match>> garmentMatches) {}
     record Study(long expires,List<Region<Match>> views) {}
     private final Map<String,Study> studies=new java.util.LinkedHashMap<>();
 
@@ -248,6 +277,7 @@ public class IntelligenceController {
                     "/collections/"+rs.getLong("id"))).optional().ifPresent(facts::add);
         } else {
             int year=number(input,"year",0,9999);
+            String baselineModel=null;
             for(String suffix:List.of("","2")){
                 String label=input.get("label"+suffix),dim=input.get("dimension"+suffix);
                 if(label==null || dim==null) continue;
@@ -262,6 +292,9 @@ public class IntelligenceController {
                 }
                 var result=trends(args);
                 if(((List<?>)result.get("models")).size()!=1)continue;
+                String model=((List<?>)result.get("models")).getFirst().toString();
+                if(baselineModel!=null && !model.equals(baselineModel))return List.of();
+                baselineModel=model;
                 for(Object raw:(List<?>)result.get("rows")){
                     Trend t=(Trend)raw;
                     if(t.analyzed()==0)continue;
@@ -310,7 +343,7 @@ public class IntelligenceController {
             var views=report.views().stream().map(v->new Region<>(v.name(),v.mask(),v.score(),v.colors(),v.attributes(),
                 v.matches().stream().limit(12).filter(h->live.containsKey(h.id()) && live.get(h.id()).digest().equals(h.sha256()))
                     .map(h->new Match(live.get(h.id()),h.score())).toList())).toList();
-            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Report(report.parser(),views,remember(views)));
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Report(report.parser(),views,remember(views),report.views().stream().map(this::garmentMatches).toList()));
         } catch (HttpClientErrorException error) {
             throw new ResponseStatusException(error.getStatusCode());
         } catch (RestClientException error) { throw unavailable(); }

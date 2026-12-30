@@ -52,6 +52,7 @@ export function Terminal({facets}:{facets:Facets}) {
   const years=Array.from({length:hi-lo+1},(_,i)=>lo+i);
   const params=new URLSearchParams({...scope,start:String(lo),end:String(hi)});
   const base=endpoint(entry,params);
+  const coverage=useApi<{eligibleSeasons:number;minimumConsecutive:number}>('/api/signals/coverage?'+new URLSearchParams({dimension:entry.dimension,label:entry.label})).result;
   const {result}=useApi<Series>(base);
   const data=result.status==='ready'?result.data:undefined;
   const line=points(data,years);
@@ -144,6 +145,7 @@ export function Terminal({facets}:{facets:Facets}) {
       <div className="axis"><span>{lo}</span><span>Collection year</span><span>{hi}</span></div>
       <p>● {entry.id} · {Object.values(scope).filter(Boolean).join(' / ')||'All editions'} {second||otherHouse? ` / □ ${otherHouse||overlay} · ${compatible?format(extra[index]):'No comparable data'}`:''}
         {rolling?' / ◯ Three consecutive years · '+format(moving[index]):''}</p>
+      {coverage.status==='ready'&&<p>Forecast withheld / {coverage.data.eligibleSeasons} qualifying seasons across the archive. At least {coverage.data.minimumConsecutive} consecutive seasons are required.</p>}
       <p>Share of classified photographs. Gaps mean missing evidence. Multiple views may show one outfit. Forecasts and recurrence require broader coverage.</p>
       {line[index]!==null && row?.matches ? <Gallery url={base+'&row='+year}/> : <p>{line[index]===null?'No classified sample for this year.':'No matching photographs.'}</p>}
     </>}

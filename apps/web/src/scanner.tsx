@@ -8,7 +8,7 @@ import './scanner.css';
 
 type Trait={dimension:string;label:string|null;state:'unknown'|'uncertain'|'candidate'};
 type View={name:string;mask:string|null;score:number|null;colors:string[];attributes:Trait[];matches:Match[]};
-type Scan={study?:string;parser:string|null;views:View[]};
+type Scan={garmentMatches?:Match[][];study?:string;parser:string|null;views:View[]};
 const overlay=(v:View)=>'data:image/png;base64,'+v.mask;
 const route=(p:Match['picture'])=>p.key<0?'/garments/'+(-p.key):'/looks/'+p.key;
 const candidates=(v:View)=>v.attributes.filter(a=>a.state==='candidate'&&a.label);
@@ -79,6 +79,7 @@ export function Scanner({file,url,ready,clear}:{file:File;url:string;ready:boole
   const [index,select]=useState(0);
   const [hover,peek]=useState<number>();
   const [swatch,color]=useState(0);
+  const [garment,mode]=useState(false);
   const [position,scrub]=useState(0);
   const [opacity,opacityTo]=useState(38);
   const request=useRef<AbortController|null>(null);
@@ -106,14 +107,15 @@ export function Scanner({file,url,ready,clear}:{file:File;url:string;ready:boole
     }catch(e){if(!controller.signal.aborted)fail((e as Error).message);}
     finally{wait(false);}
   }
-  function choose(i:number){select(i);color(0);scrub(0);peek(undefined);}
+  function choose(i:number){select(i);mode(false);color(0);scrub(0);peek(undefined);}
   function hit(e:React.PointerEvent<HTMLDivElement>){
     const box=e.currentTarget.getBoundingClientRect();
     return Math.max(0,map.current.findIndex((c,i)=>i>0&&c.getContext('2d')!.getImageData(
       Math.floor((e.clientX-box.left)*c.width/box.width),Math.floor((e.clientY-box.top)*c.height/box.height),1,1).data[3]>0));
   }
   const v=report?.views[index];
-  const timeline=v?.matches.slice().sort((a,b)=>(a.picture.firstYear??9999)-(b.picture.firstYear??9999))??[];
+  const regions=report?.garmentMatches?.[index]??[];
+  const timeline=(garment?regions:v?.matches)?.slice().sort((a,b)=>(a.picture.firstYear??9999)-(b.picture.firstYear??9999))??[];
   const selected=timeline[position];
   const active=hover??index;
   return <section id="outfit" className="scanner" aria-label="Outfit scanner">
@@ -154,9 +156,12 @@ export function Scanner({file,url,ready,clear}:{file:File;url:string;ready:boole
       {report?.study&&<Analyst context={{study:report.study,view:String(index)}} prompt="Interpret this selection and its historical visual matches."/>}<small>02 / Visual echoes</small><h2>{reading(v)}</h2>
       <div className="dna-tabs">{[true,false].map(run=>{
         const m=v.matches.find(x=>run?x.picture.key>0:x.picture.key<0);
-        return m&&<button key={m.picture.key} onClick={()=>scrub(timeline.indexOf(m))}>Inspect nearest {run?'runway':'museum'} match</button>;
+        return m&&<button key={m.picture.key} onClick={()=>{mode(false);scrub(v.matches.slice().sort((a,b)=>(a.picture.firstYear??9999)-(b.picture.firstYear??9999)).indexOf(m));}}>Inspect nearest {run?'runway':'museum'} match</button>;
       })}</div>
       {candidates(v).filter(a=>instrument(a.dimension,a.label!)).slice(0,1).map(a=><EvidenceNote key={a.dimension+a.label} trait={a}/>)}</div>
+    {!!index&&<div className="dna-tabs"><button aria-pressed={!garment} onClick={()=>{mode(false);scrub(0);}}>Whole archive frames</button>
+      <button aria-pressed={garment} disabled={!regions.length} onClick={()=>{mode(true);scrub(0);}}>Same predicted category ({regions.length})</button></div>}
+    {garment&&<p>Comparing masked regions. Full photographs are shown for context. The interpretation above uses the original frame search.</p>}
     {selected&&<><div className="dna-dates">{timeline.map(({picture:p},i)=><button key={p.key} aria-pressed={i===position} onClick={()=>scrub(i)}>{p.dateLabel}</button>)}</div>
       <input aria-label="Explore visual references" type="range" value={position} min={0} max={timeline.length-1} onChange={e=>scrub(+e.target.value)}/>
       <div className="dna-pair"><img src={url} alt="Outfit comparison"/><img key={selected.picture.key} className="plate-image" src={selected.picture.image} alt={selected.picture.title}/></div>
