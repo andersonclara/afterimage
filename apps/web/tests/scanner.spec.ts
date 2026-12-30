@@ -16,7 +16,7 @@ test('synthetic scanner keeps uploads local, maps attributes and exports both ra
   await page.getByText('Scan this outfit',{exact:false}).click();
   await page.getByRole('button',{name:'skirt',exact:true}).click();
   await expect(page.locator('.dna-read h2')).toHaveText('skirt');
-  await expect(page.locator('.dna-read a')).toHaveAttribute('href','/trends?symbol=COLOR.BLUE');
+  await expect(page.locator('.dna-read a')).toHaveAttribute('href','/?symbol=COLOR.BLUE');
   await expect(page.locator('.dna-story')).toContainText('2 matching photographs out of 4 classified');
   await page.getByText('Same predicted category',{exact:false}).click();
   await expect(page.getByText('Comparing masked regions',{exact:false})).toBeVisible();

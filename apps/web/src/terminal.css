@@ -14,18 +14,20 @@
 .terminal button:hover,.terminal button[aria-pressed=true] {color:var(--color-primary-dark);background:var(--color-tint)}
 .terminal button:disabled {opacity:.55;cursor:default}
 .terminal .instrument {align-items:center}
-.controls {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr));gap:16px;padding:20px 0}
+.controls {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;padding:18px 0}
+.terminal .controls :is(input,select) {width:100%;border-width:0 0 1px;padding-inline:0}
+@media(max-width:1070px){.controls {grid-template-columns:repeat(3,minmax(0,1fr))}}
 .controls label {display:grid;gap:6px;min-width:0}
 .controls input::placeholder {color:var(--color-tint)}
 .terminal summary {padding:10px 0 18px}
 .rail {flex-wrap:wrap;gap:10px}
 .readout {display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-top:28px;}
-.readout b {font:clamp(2.5rem,6vw,6rem)/1 var(--serif);letter-spacing:-.05em}
+.readout b {font:600 clamp(2.25rem,5.4vw,5.5rem)/1 var(--mono);letter-spacing:-.06em;font-variant-numeric:tabular-nums}
 .readout strong {color:var(--color-highlight);font:clamp(1rem,3vw,2.5rem)/1 var(--mono)}
 .plot {height:clamp(190px,25vw,350px);position:relative;cursor:crosshair}
 .plot svg {width:100%;height:100%;stroke:var(--color-secondary);stroke-width:.45}
 .plot span {position:absolute;left:0;top:2%;font:.72rem var(--mono)}
-.plot span:last-child {top:auto;bottom:1%}
+.plot span:last-of-type {top:auto;bottom:1%}
 .plot .cursor {stroke:white;stroke-width:1;stroke-dasharray:4 4}
 .primary-line,.compare,.average {stroke-width:2;stroke:var(--color-highlight);fill:var(--color-highlight)}
 .compare {stroke:white;fill:none;stroke-dasharray:7 4}
@@ -38,6 +40,7 @@
 .proof figcaption {padding-top:10px;font:.8rem/1.6 var(--mono);overflow-wrap:anywhere}
 @media(max-width:600px){
  .controls {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .controls > label:nth-child(5) {grid-column:1/-1}
  .terminal .instrument {flex-wrap:wrap}
  .terminal .instrument strong {font-size:1.4rem}
  .axis {font-size:.68rem}

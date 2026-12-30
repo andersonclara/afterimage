@@ -6,7 +6,7 @@ import { ErrorPanel, FixtureLabel, Loading } from './ui';
 
 export function ResearchPage({ module }: { module: 'dna' | 'trends' }) {
   return <article className="frame page-section">
-    <header className="page-heading"><h1>{module === 'dna' ? 'Fashion DNA' : 'Trend Intelligence'}</h1></header>
+    <header className="page-heading"><h1>{module === 'dna' ? 'Fashion DNA' : 'The Terminal'}</h1></header>
     {module === 'dna' ? <DnaPanel /> : <TrendPanel />}
   </article>;
 }

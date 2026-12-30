@@ -23,7 +23,10 @@ test('synthetic chart distinguishes zero from missing and works by keyboard',asy
       {name:'Synthetic B',collections:1,eligible:0,analyzed:0,matches:0}
     ]
   }}));
-  await page.goto('/trends');
+  await page.goto('/trends?symbol=COLOR.BLUE#chart');
+  await expect(page).toHaveURL(/\/\?symbol=COLOR.BLUE#chart$/);
+  await expect(page.getByRole('link',{name:'Terminal',exact:true})).toHaveAttribute('aria-current','page');
+  await expect(page).toHaveTitle(/The Terminal/);
   await expect(page.locator('.analysis .instrument strong')).toBeVisible();
   const zero = page.getByRole('button',{name:/Synthetic A/});
   await expect(zero).toContainText('0%');

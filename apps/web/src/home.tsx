@@ -8,7 +8,7 @@ import { ErrorPanel, FixtureLabel, Loading, LookImage } from './ui';
 const tools = {
   dna: { name: 'Fashion DNA', description: 'Visual discovery', path: '/dna' },
   archive: { name: 'Runway Archive', description: 'Browse looks and collections', path: '/archive' },
-  trends: { name: 'Trend Intelligence', description: 'Explore seasons', path: '/trends' },
+  trends: { name: 'Trend Intelligence', description: 'Explore seasons', path: '/' },
 };
 
 export function HomePage() {

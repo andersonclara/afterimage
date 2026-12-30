@@ -9,7 +9,10 @@ try {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     const summary = await (await page.request.get('http://127.0.0.1:5173/api/runway')).json();
-    await page.goto('http://127.0.0.1:5173');
+    await page.goto('http://127.0.0.1:5173/');
+    await expect(page.getByRole('heading',{name:'The Terminal',exact:true})).toBeVisible();
+    await expect(page.locator('.terminal .plot')).toBeVisible();
+    await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Index',exact:true}).click();
     await expect(page.locator('.cover img')).toBeVisible();
     await expect.poll(() => page.locator('.cover img').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
     await page.screenshot({path:join(tmpdir(),'runway-'+width+'.png')});
@@ -46,7 +49,7 @@ try {
     await page.getByLabel('Candidate attribute').selectOption('blue');
     await page.locator('.chart-row').filter({hasText:'Unrecorded'}).click();
     await expect(page.locator('.plates img')).toHaveCount(2);
-    for (const url of ['/','/archive','/dna','/trends','/garments','/collections/17']) {
+    for (const url of ['/','/index','/archive','/dna','/trends','/garments','/collections/17']) {
       await page.goto('http://127.0.0.1:5173'+url);
       await expect(page.locator('h1')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth),url).toBeLessThanOrEqual(width);

@@ -122,10 +122,7 @@ export function Terminal({facets}:{facets:Facets}) {
       data.models?.length>1 ? <p>Mixed classifier versions. Narrow the sample.</p> : <>
       <div className="readout"><b>{year}</b><strong>{format(line[index])}</strong>
         <span>{row?.matches??0} matches / {row?.analyzed??0} classified · {row?.eligible??0} photos · {row?.collections??0} {row?.collections===1?'collection':'collections'}</span></div>
-      <Analyst context={{...scope,year:String(year),dimension:entry.dimension,label:entry.label,
-        ...(second||otherHouse?{dimension2:(second??entry).dimension,label2:(second??entry).label,...(otherHouse?{[comparisonField+'2']:otherHouse}:{})}:{})}}
-        prompt={second||otherHouse?'Compare these chart observations':'What does this sample show?'}/>
-      <div className="plot" onPointerMove={e=>{
+      <div id="chart" className="plot" onPointerMove={e=>{
         if(e.pointerType==='touch') return;
         const box=e.currentTarget.getBoundingClientRect();
         inspect(Math.max(0,Math.min(years.length-1,Math.round(((e.clientX-box.left)*1000/box.width-45)*(years.length-1)/910))));
@@ -145,6 +142,9 @@ export function Terminal({facets}:{facets:Facets}) {
       <div className="axis"><span>{lo}</span><span>Collection year</span><span>{hi}</span></div>
       <p>● {entry.id} · {Object.values(scope).filter(Boolean).join(' / ')||'All editions'} {second||otherHouse? ` / □ ${otherHouse||overlay} · ${compatible?format(extra[index]):'No comparable data'}`:''}
         {rolling?' / ◯ Three consecutive years · '+format(moving[index]):''}</p>
+      <Analyst context={{...scope,year:String(year),dimension:entry.dimension,label:entry.label,
+        ...(second||otherHouse?{dimension2:(second??entry).dimension,label2:(second??entry).label,...(otherHouse?{[comparisonField+'2']:otherHouse}:{})}:{})}}
+        prompt={second||otherHouse?'Compare these chart observations':'What does this sample show?'}/>
       {coverage.status==='ready'&&<p>Forecast withheld / {coverage.data.eligibleSeasons} qualifying seasons across the archive. At least {coverage.data.minimumConsecutive} consecutive seasons are required.</p>}
       <p>Share of classified photographs. Gaps mean missing evidence. Multiple views may show one outfit. Forecasts and recurrence require broader coverage.</p>
       {line[index]!==null && row?.matches ? <Gallery url={base+'&row='+year}/> : <p>{line[index]===null?'No classified sample for this year.':'No matching photographs.'}</p>}

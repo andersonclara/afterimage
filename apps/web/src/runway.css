@@ -1,10 +1,10 @@
-.edition { --accent: var(--color-primary); --serif: 'Bodoni MT', 'Times New Roman', serif; }
+.edition { --accent: var(--color-primary); }
 .edition .folio, .edition small, .slide-tools, .edition-filters label, .cover figcaption {
   font: 500 .72rem/1.45 var(--mono); text-transform: uppercase; letter-spacing: .055em;
 }
 .edition .folio { display:flex; align-items:center; gap:12px; margin-bottom:22px; }
 .folio i { width:9px; height:9px; background:var(--color-highlight); }
-.edition h1, .edition h2 { font-family:var(--serif); font-weight:400; letter-spacing:-.052em; }
+.edition h1, .edition h2 { font-family:var(--display); font-weight:700; letter-spacing:-.055em; }
 .edition h1 { font-size: clamp(3rem,8.8vw,9rem); margin:20px 0 30px; line-height:.91; }
 .edition h2 { font-size:clamp(2.3rem,5.3vw,6rem); }
 .edition .cover { background:var(--color-primary-dark); color:white; display:grid; grid-template-columns: 49% 51%; min-height:600px; }

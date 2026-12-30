@@ -9,7 +9,7 @@ function Panel({context,prompt}:{context:Record<string,string>;prompt:string}){
   const [busy,wait]=useState(false);
   const controller=useRef<AbortController|null>(null);
   useEffect(()=>()=>controller.current?.abort(),[]);
-  return <details><summary>Ask the analyst</summary>
+  return <details className="analyst-panel"><summary>Ask the analyst</summary>
     <p>{context.study?'Local processing only. The analyst receives predictions and references, never your photograph.':'Questions and selected records go to the configured model. Omit personal information.'}</p>
     <form onSubmit={async e=>{
       e.preventDefault();wait(true);set(undefined);
@@ -21,7 +21,7 @@ function Panel({context,prompt}:{context:Record<string,string>;prompt:string}){
         set(await r.json());
       }catch{set({status:'unavailable',claims:[]});}finally{wait(false);}
     }}>
-      <label>Research question <input maxLength={320} style={{width:'min(100%,46ch)',color:'black',background:'white'}} value={question} onChange={e=>{ask(e.target.value);set(undefined);}} required disabled={busy}/></label>
+      <label>Research question <input maxLength={320} value={question} onChange={e=>{ask(e.target.value);set(undefined);}} required disabled={busy}/></label>
       <button className="line-link" disabled={busy}>{busy?'Checking evidence…':'Ask about this selection'}</button>
     </form>
     <div role="status">{answer&&(answer.status==='grounded'?<>

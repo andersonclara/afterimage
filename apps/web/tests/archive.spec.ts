@@ -2,6 +2,8 @@ import { expect, test } from '@playwright/test';
 
 test('browse an API-backed look, read provenance and follow related records', async ({ page }) => {
   await page.goto('/');
+  await expect(page.getByRole('heading',{level:1,name:'The Terminal'})).toBeVisible();
+  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Index'}).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Fashion research workspace' })).toBeVisible();
   const hero = page.locator('.hero-visual');
   await expect(hero.getByText('Development fixture', { exact: true })).toBeInViewport();
@@ -67,7 +69,7 @@ test('reaches the skip link with the keyboard', async ({ page }) => {
 });
 
 test('switch between all three research tools and follow live archive data', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/index');
   const tools = page.getByRole('group', { name: 'Research tools' });
   await expect(tools.getByRole('button', { name: /Runway Archive/ })).toHaveAttribute('aria-pressed', 'true');
   await tools.getByRole('button', { name: /Trend Intelligence/ }).click();

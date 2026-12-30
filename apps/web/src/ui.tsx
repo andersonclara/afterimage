@@ -23,9 +23,10 @@ export function Shell() {
       <div className="frame masthead-inner">
         <Link className="wordmark" to="/">AFTERIMAGE<span>.</span></Link>
         <nav aria-label="Main navigation">
+          <NavLink to="/" end>Terminal</NavLink>
+          <NavLink to="/index">Index</NavLink>
           <NavLink to="/dna">Fashion DNA</NavLink>
-          <Link to="/archive" aria-current={archiveActive ? 'page' : undefined}>Runway Archive</Link>
-          <NavLink to="/trends">Terminal</NavLink>
+          <Link to="/archive" aria-current={archiveActive ? 'page' : undefined} aria-label="Runway Archive"><span className="nav-prefix">Runway </span>Archive</Link>
           <NavLink to="/garments">History</NavLink>
         </nav>
       </div>
@@ -46,7 +47,7 @@ export function Shell() {
 function RouteAnnouncement({ pathname, search }: { pathname: string; search: string }) {
   const [title, setTitle] = useState('');
   useEffect(() => {
-    const headings: Record<string, string> = { archive: 'Runway archive', dna: 'Fashion DNA', trends: 'Trend Intelligence', collections: 'Collection', designers: 'Designer', looks: 'Look', about: 'About' };
+    const headings: Record<string, string> = { '': 'The Terminal', index: 'The Index', garments: 'History', archive: 'Runway archive', dna: 'Fashion DNA', trends: 'The Terminal', collections: 'Collection', designers: 'Designer', looks: 'Look', about: 'About' };
     const heading = headings[pathname.split('/')[1]];
     document.title = heading ? heading + ' — AFTERIMAGE' : 'AFTERIMAGE — Fashion Archive';
     setTitle(document.title);

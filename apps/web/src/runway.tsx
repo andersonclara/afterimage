@@ -92,10 +92,10 @@ function Front({ c }: { c: Catalog }) {
     <section className="index-title frame">
       <div className="axis"><span>The Index / Runway research</span><Link to="/dna">Upload an outfit ↗</Link></div>
       <div className="logotype">AFTERIMAGE</div>
-      <div className="ticker"><Link to="/trends">The Terminal ↗</Link>
+      <div className="ticker"><Link to="/">The Terminal ↗</Link>
         <span>{c.covered} / {c.total} collections photographed</span>
         {distinct(c.candidates.filter(a=>a.key>0).map(a=>instrument(a.dimension,a.label)??'')).map(id=>
-          <Link key={id} to={'/trends?symbol='+id}>{id}</Link>)}</div>
+          <Link key={id} to={'/?symbol='+id}>{id}</Link>)}</div>
     </section>
     {p && <section className="cover">
       <div className="cover-text">
@@ -126,7 +126,7 @@ function Front({ c }: { c: Catalog }) {
         <Studio c={c} preview />
       </section>}
       <section className="spread"><div className="folio">03 / Trend intelligence</div>
-        <div className="spread-title"><h2>Signals in the sample</h2><Link className="line-link" to="/trends">Explore coverage ↗</Link></div>
+        <div className="spread-title"><h2>Signals in the sample</h2><Link className="line-link" to="/">Explore coverage ↗</Link></div>
         <Analysis c={c} />
       </section>
     </div>
@@ -336,17 +336,18 @@ function Analysis({ fixed }: { c: Catalog; fixed?: number }) {
 }
 
 function Trends({ c }: { c: Catalog }) {
-  const covered = c.editions.filter(e => e.looks);
   return <article className="edition frame page-section">
-    <div className="folio">Trend intelligence / Sample coverage</div>
-    <h1>The Terminal</h1>
-    <p>{c.covered} of {c.total} collections have photography. {c.runwayCount} approved runway images are available for comparison.</p>
+    <header className="terminal-heading">
+      <div><div className="folio">Runway research / Trend intelligence</div>
+        <h1>The Terminal</h1></div>
+      <Link to="/archive?photos=yes">{c.runwayCount} runway images<br/>{c.covered} of {c.total} collections photographed ↗</Link>
+    </header>
     <Terminal facets={c.facets} />
     <h2>Compare groups</h2>
     <Analysis c={c} />
     <section className="spread"><h2>What the sample supports</h2>
       <p className="note">Photographed collections are a small, non-random sample. Shared stage lighting and repeated poses can shape model labels. Emerging trends, recurring silhouettes and designer rankings are withheld until several independent shows and seasons have reviewed observations.</p>
-      <Rows items={covered} />
+      <Link className="line-link" to="/archive?photos=yes">Browse photographed shows ↗</Link>
     </section>
   </article>;
 }

@@ -47,7 +47,7 @@ async function exportReport(url:string,v:View,story:boolean) {
     ctx.fillStyle=hex;ctx.fillRect(55+i*242,245+height,238,60);
     text(hex,55+i*242,height+342,'24px monospace');
   });
-  text(candidates(v).map(a=>a.label).join(' / ')||'Attributes unresolved',52,height+426,'italic 56px Georgia');
+  text(candidates(v).map(a=>a.label).join(' / ')||'Attributes unresolved',52,height+426,'700 52px Arial, sans-serif');
   text('VISUAL REFERENCES    /    RESEMBLANCE ONLY',55,height+486,'24px monospace','#A5C9B8');
   [v.matches.find(m=>m.picture.key>0),v.matches.find(m=>m.picture.key<0)].forEach((m,i)=>{
     if(!m)return;
@@ -67,7 +67,7 @@ function EvidenceNote({trait}:{trait:Trait}) {
   if(!id||result.status!=='ready'||!result.data.rows) return null;
   const sample=result.data;
   const row=sample.rows.filter(r=>r.analyzed>0&&r.matches>0).at(-1);
-  return <p><Link to={'/trends?symbol='+id}>{id} ↗</Link> / {row&&sample.models?.length===1&&!sample.more?
+  return <p><Link to={'/?symbol='+id}>{id} ↗</Link> / {row&&sample.models?.length===1&&!sample.more?
     row.name+' recorded '+row.matches+' matching photographs out of '+row.analyzed+' classified. This sample cannot establish a trend.':
     'Insufficient comparable evidence.'}</p>;
 }
@@ -145,7 +145,7 @@ export function Scanner({file,url,ready,clear}:{file:File;url:string;ready:boole
           <small>Measured pixels / {v.colors[swatch]}</small>
           <dl>{v.attributes.map(a=>{
             const id=a.label&&a.state==='candidate'?instrument(a.dimension,a.label):null;
-            return <div key={a.dimension}><dt>{a.dimension}</dt><dd>{id?<Link to={'/trends?symbol='+id}>{a.label} ↗</Link>:a.label??'Unknown'}
+            return <div key={a.dimension}><dt>{a.dimension}</dt><dd>{id?<Link to={'/?symbol='+id}>{a.label} ↗</Link>:a.label??'Unknown'}
               {a.state==='uncertain'?' · uncertain':''}</dd></div>;
           })}</dl>
           <p>CLIP predictions only. Appearance cannot confirm fabric composition. Links open the archive sample.</p></>}
