@@ -53,7 +53,7 @@ class ImportTest(TestCase):
             db.execute("CREATE SCHEMA met_test")
             db.execute("SET LOCAL search_path = met_test")
             folder = Path(__file__).resolve().parents[1] / "api/src/main/resources/db/migration"
-            for migration in sorted(folder.glob("V[123]__*.sql")):
+            for migration in sorted(folder.glob("V[1234567]__*.sql")):
                 db.execute(migration.read_text(encoding="utf8"))
             a, b = example(159193), example(159303)
             with self.assertRaises(ValueError):
@@ -64,11 +64,21 @@ class ImportTest(TestCase):
             for table, count in [("museum_garments", 2), ("visible_garments", 2),
                                  ("image_blobs", 1), ("source_revisions", 2), ("looks", 0)]:
                 self.assertEqual(db.execute(f"SELECT count(*) FROM {table}").fetchone()[0], count)
+            from unittest.mock import patch
+            import numpy as np
+            from garment_index import refresh_regions
+            with patch.dict("os.environ",{"DNA_PARSER":"fixture"}), patch("garment_index.segment",
+                    return_value=(np.full((3,3),7),np.ones((3,3)))), patch("garment_index.attributes",return_value=[]):
+                self.assertEqual(refresh_regions(db,lambda _:np.ones(512)),1)
+                self.assertEqual(refresh_regions(db,lambda _:None),0)
+            self.assertEqual(db.execute("SELECT count(*) FROM active_regions").fetchone()[0],2)
             db.execute("UPDATE museum_garments SET embedding_allowed=false WHERE source_id=%s", (source,))
             ingest(db, 159193, a, fetch)
             self.assertEqual(db.execute("SELECT searchable,redistributable FROM visible_garments WHERE id=%s",
                                         (source,)).fetchone(), (False, True))
+            self.assertEqual(db.execute("SELECT count(*) FROM active_regions").fetchone()[0],1)
             db.execute("UPDATE museum_garments SET redistribution_allowed=false,embedding_allowed=true")
+            self.assertEqual(db.execute("SELECT count(*) FROM active_regions").fetchone()[0],0)
             self.assertEqual(db.execute("SELECT searchable,redistributable FROM visible_garments LIMIT 1")
                              .fetchone(), (True, False))
             db.execute("UPDATE museum_garments SET display_allowed=false WHERE source_id=%s", (source,))

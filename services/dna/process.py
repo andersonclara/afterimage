@@ -84,6 +84,14 @@ def refresh(db):
                          ON CONFLICT DO NOTHING""", (str(digest), CLASSIFIER, dimension,
                          PROMPTS[dimension][best] if state != "unknown" else "unknown", float(scores[best]), state, margin))
         db.execute("REFRESH MATERIALIZED VIEW runway_observations")
+    import os
+    if os.getenv('DNA_PARSER'):
+        from garment_index import refresh_regions
+        print(json.dumps({'regionInputs':refresh_regions(db,encoder())}),flush=True)
+    from forecast import collect
+    with db.transaction():
+        db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+        print(json.dumps(collect(db)),flush=True)
     print(json.dumps({"indexed": count, "computed": calculated, "reused": count-calculated}), flush=True)
 
 

@@ -41,7 +41,7 @@ class Pipeline(TestCase):
             db.execute("CREATE SCHEMA runway_test")
             db.execute("SET LOCAL search_path = runway_test")
             folder = Path(__file__).resolve().parents[1] / "api/src/main/resources/db/migration"
-            for migration in sorted(folder.glob("V[12345]__*.sql")):
+            for migration in sorted(folder.glob("V[1234567]__*.sql")):
                 db.execute(migration.read_text(encoding="utf8"))
             row = dict(house="Test only", year=2025, season="spring-summer", type="Test",
                        title="Test", source="https://example.org/show")
@@ -50,6 +50,11 @@ class Pipeline(TestCase):
             self.assertEqual(collection(db, row | {"designer": "Test credit"}), cid)
             self.assertEqual(db.execute("SELECT count(*) FROM collections").fetchone()[0], 1)
             self.assertEqual(db.execute("SELECT count(*) FROM runway_access").fetchone()[0], 0)
+            from forecast import collect
+            self.assertFalse(collect(db)['published'])
+            collect(db)
+            self.assertEqual(db.execute("SELECT count(*) FROM signal_snapshots").fetchone()[0],20)
+            self.assertEqual(db.execute("SELECT count(*) FROM active_regions").fetchone()[0],0)
             first = {"query":{"pages":[{"pageid":98,"lastrevid":7,"title":"File:Test.jpg","ns":6,
                      "imageinfo":[{"sha1":"sample","mime":"image/jpeg","extmetadata":{}}]}]},
                      "continue":{"gcmcontinue":"testnext","continue":"gcmcontinue||"}}
